@@ -75,7 +75,8 @@ public sealed record LiveDto(
     List<ThoughtDto> Thoughts,
     List<InsightDto> Insights,
     string SonosState,
-    G14Pilot.Clocks.ClockStatus? Clock = null);
+    G14Pilot.Clocks.ClockStatus? Clock = null,
+    G14Pilot.Fps.FpsSnapshot? Fps = null);
 
 public sealed record ThoughtDto(string Time, string Kind, string Text);
 public sealed record InsightDto(string Id, string Kind, string Severity, string Title, string Detail);

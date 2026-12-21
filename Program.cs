@@ -22,7 +22,7 @@ namespace G14Pilot;
 /// </summary>
 static class Program
 {
-    static string DataDir = "";
+    internal static string DataDir = "";
 
     static int Main(string[] args)
     {
@@ -80,6 +80,7 @@ static class Program
         if (args.Contains("--sim-fans")) return FanSelfCheck.Run();
         if (args.Contains("--sim-clock")) return Clocks.ClockSelfCheck.Run();
         if (args.Contains("--sim-guard")) return Control.GuardSelfCheck.Run();
+        if (args.Contains("--sim-fps")) return Fps.FpsSelfCheck.Run();
         if (args.Contains("--vanguard")) { var v = Control.VanguardCheck.Run(); Console.WriteLine(v.Verdict); foreach (var a in v.Advice) Console.WriteLine(" - " + a); Console.WriteLine($"vgk: {v.Vgk}, vgc: {v.Vgc}, PawnIO: {v.PawnIo}, Riot Client open: {v.RiotClientOpen}, Valorant running: {v.ValorantRunning}"); return 0; }
 
         if (args.Contains("--probe"))
@@ -160,6 +161,9 @@ static class Program
         Clocks.IClockLimiter clockHw = fake ? new Clocks.SimulatedClock() : new Clocks.PowerPlanClock(DataDir);
         var clock = new Clocks.ClockManager(clockHw, service.Insights.Clock, DataDir, (k, t) => thoughts.Add(k, t));
         service.Clock = clock;
+        Fps.IFrameSource frames = fake ? new Fps.SimulatedFrameSource(() => service.LastCpuClock) : new Fps.PresentMonSource();
+        service.Fps = new Fps.FpsMonitor(frames, DataDir);
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { service.Fps.Dispose(); } catch { } };
         if (sensors is SimulatedSensors simSensors && clockHw is Clocks.SimulatedClock simClock) simSensors.CapProvider = () => simClock.Current;
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { clock.Release(); } catch { } };
         service.Sonos = new Optimiser.OptimiserService(DataDir, OperatingSystem.IsWindows() && !fake ? new Optimiser.WindowsSettings() : new Optimiser.MemorySettings());

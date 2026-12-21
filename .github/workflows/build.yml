@@ -22,6 +22,7 @@ jobs:
           dotnet run --project G14Pilot.csproj -c Release --no-build -- --sim-fans --data-dir $env:RUNNER_TEMP\t1
           dotnet run --project G14Pilot.csproj -c Release --no-build -- --sim-clock --data-dir $env:RUNNER_TEMP\t2
           dotnet run --project G14Pilot.csproj -c Release --no-build -- --sim-guard --data-dir $env:RUNNER_TEMP\t3
+          dotnet run --project G14Pilot.csproj -c Release --no-build -- --sim-fps --data-dir $env:RUNNER_TEMP\t4
       - name: Build installer
         shell: pwsh
         run: ./build.ps1

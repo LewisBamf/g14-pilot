@@ -1,9 +1,21 @@
-# G14 Pilot v0.8.3: steady clocks, smarter heat-soak warnings, fan curves, cockpit dashboard, tray icon
+# G14 Pilot v0.8.5: frame-rate capture, diagnostics, steady clocks, smarter heat-soak warnings, fan curves, cockpit dashboard, tray icon
 
 Logs your G14's temps, clocks, fans and GPU throttle flags while you game, explains *why* performance dropped, suggests what to try,
 and (optionally, off by default) runs the **Sonos System**: it picks each game's CPU settings from the game's profile and what earlier sessions taught it,
 applies them **once, at a quiet moment while the game loads**, leaves the CPU alone while you play, puts everything back when the game closes,
 and learns from how the session went. It can also tidy the background while you play (the optimiser), and now run your fans.
+
+## What's new in v0.8.5
+
+- **Frame-rate capture.** While a game runs, G14 Pilot starts Intel's open-source PresentMon (MIT licence, bundled in `tools\`) for that game only. It reads the
+  frame events Windows already records, so nothing is injected into the game; it runs at below-normal priority and stops when the game closes. The Live page shows fps,
+  1% low and stutters (a frame over 2.5x the recent median and over 20 ms); each session's numbers are saved with it, and the thinking box sums them up when the game closes.
+  Off while Valorant runs. One switch on the Sonos page. If PresentMon is missing, it says so and everything else carries on.
+- **Diagnostics file** (Sonos page): one zip on your Desktop with settings, what Sonos learned, the last 5 sessions, Windows' unexpected-shutdown records (Kernel-Power 41),
+  the Vanguard check and the power plan. Nothing is uploaded.
+- **Automatic builds.** `.github/workflows/build.yml` runs the self-tests and builds `G14Pilot-Setup.exe` on GitHub for every push; tagging `v0.8.5` makes a Release with the installer.
+- Not yet tested on the real laptop: the PresentMon command line in particular. If the Sonos page says capture is unavailable or shows 0 fps in a game, create a diagnostics file.
+- `G14Pilot --sim-fps` tests the parsing and maths.
 
 ## What's new in v0.8.3
 

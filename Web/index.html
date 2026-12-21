@@ -257,7 +257,7 @@
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0a1428"/><path d="M12 44a22 22 0 1 1 40 0" fill="none" stroke="#2f6fed" stroke-width="7" stroke-linecap="round"/><path d="M12 44a22 22 0 0 1 12-19.6" fill="none" stroke="#22d3ee" stroke-width="7" stroke-linecap="round"/><path d="M32 40l11-15" stroke="#e8f0ff" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="40" r="4.5" fill="#e8f0ff"/></svg>
-    <span class="dot" id="dot"></span><span class="name">G14 Pilot<small>v0.8.3</small></span></div>
+    <span class="dot" id="dot"></span><span class="name">G14 Pilot<small>v0.8.5</small></span></div>
   <nav>
     <a href="#/live" id="nav-live">Live</a>
     <a href="#/fans" id="nav-fans">Fans</a>
@@ -676,7 +676,7 @@ function clockChip(c) {
   if (c.phase === 'holding') return stat('CPU clock held', c.capMhz, 'MHz', c.swing >= 600 ? 'warn' : 'good');
   if (c.phase === 'blocked') return '';
   if (c.phase !== 'watching') return '';
-  if (c.throttling) return stat('Clock', `held back \u2212${c.loss}%`, '', 'bad');
+  if (c.throttling) return stat('Clock', c.loss > 0 ? `held back \u2212${c.loss}%` : `dropping \u00D7${c.dips}`, c.loss > 0 ? '' : '/10 min', 'bad');
   if (c.swing >= 600) return stat('Clock', `swinging ${c.swing}`, 'MHz', 'warn');
   return stat('Clock', 'steady', '', 'good');
 }
@@ -714,6 +714,24 @@ function clockPanel(host, c) {
   host.querySelectorAll('.clk-del').forEach(b => b.onclick = async () => { await api('/api/clock/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: b.dataset.g }) }); });
 }
 
+function fpsPanel(host, f) {
+  if (!host._built) {
+    host._built = true;
+    host.innerHTML = `<h2>Frame rate <span class="pill" id="fpspill"></span></h2>
+      <p class="muted" style="margin:0 0 8px">While a game runs, G14 Pilot reads its frame times with Intel\u2019s open-source PresentMon (the frame events Windows already records; nothing is injected into the game).
+      It shows average fps, 1% lows and stutters live, and saves them with each session so changes can be judged on real numbers. Off while Valorant runs.</p>
+      <label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fps-on"> Capture frame rate in games</label>
+      <div id="fpsmsg" class="muted" style="margin-top:8px"></div>`;
+    $('#fps-on', host).onchange = async e => { await api('/api/fps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: e.target.checked }) }); };
+  }
+  const pill = $('#fpspill', host);
+  if (!f) { pill.textContent = 'Unavailable'; pill.className = 'pill unavailable'; return; }
+  const cb = $('#fps-on', host); if (document.activeElement !== cb) cb.checked = f.state !== 'off';
+  pill.className = 'pill ' + (f.state === 'unavailable' ? 'unavailable' : f.state === 'off' ? 'off' : 'live');
+  pill.textContent = { capturing: 'Capturing', waiting: 'Ready', off: 'Off', unavailable: 'Unavailable', guarded: 'Paused' }[f.state] || f.state;
+  $('#fpsmsg', host).textContent = f.why ? f.why : f.state === 'capturing' && f.frames ? `Now ${Math.round(f.avgFps)} fps, 1% low ${Math.round(f.low1Fps)}. This session so far: ${Math.round(f.sessionAvgFps)} average, ${Math.round(f.sessionLow1Fps)} 1% low, ${f.sessionStutters} stutters.` : f.state === 'capturing' ? 'Waiting for the first frames\u2026' : '';
+}
+
 function vanguardPanel(host) {
   host.innerHTML = `<h2>Valorant / Vanguard check</h2>
     <p class="muted" style="margin:0 0 8px">While the Riot Client is open or Valorant is running, Sonos keeps its hands off the Ryzen kernel driver (and restores anything it had changed first), so it can\u2019t get in Vanguard\u2019s way.
@@ -729,6 +747,15 @@ function vanguardPanel(host) {
     } catch (e) { $('#vg-out', host).textContent = 'Couldn\u2019t check: ' + e.message; }
   };
   $('#vg-go', host).onclick = run;
+  const d = document.createElement('div');
+  d.innerHTML = `<h2 style="margin-top:22px">Diagnostics</h2><p class="muted" style="margin:0 0 8px">Saves one zip to your Desktop with G14 Pilot\u2019s settings, what Sonos learned, your last 5 sessions, Windows\u2019 unexpected-shutdown records and the Vanguard check. Nothing is sent anywhere: you choose who to give it to.</p>
+    <div class="row-actions"><button id="dg-go">Create diagnostics file</button></div><div id="dg-out" class="muted" style="margin-top:8px"></div>`;
+  host.appendChild(d);
+  $('#dg-go', host).onclick = async () => {
+    $('#dg-out', host).textContent = 'Collecting\u2026';
+    try { const r = await api('/api/diagnostics', { method: 'POST' }); $('#dg-out', host).textContent = r.ok ? 'Saved: ' + r.file : 'Couldn\u2019t create it: ' + r.error; }
+    catch (e) { $('#dg-out', host).textContent = 'Couldn\u2019t create it: ' + e.message; }
+  };
 }
 
 function thinkHtml(d) {
@@ -810,6 +837,11 @@ async function liveView(token) {
     const mids = [];
     if (d.running) mids.push(stat('Game', esc(nice(d.game)), '')); mids.push(...(d.running ? [stat('Time', dur(d.elapsedSec), '')] : []));
     if (sc.effective === 'live' && sc.limitW > 0) mids.push(stat('CPU limit', sc.limitW, 'W', sc.limitW < sc.capW ? 'warn' : ''));
+    if (d.fps && d.fps.state === 'capturing' && d.fps.avgFps > 0) {
+      mids.push(stat('FPS', Math.round(d.fps.avgFps), '', 'good'));
+      mids.push(stat('1% low', Math.round(d.fps.low1Fps), '', d.fps.low1Fps < d.fps.avgFps * 0.5 ? 'warn' : 'good'));
+      if (d.fps.stuttersPer10Min > 0) mids.push(stat('Stutters', d.fps.stuttersPer10Min, '/10 min', d.fps.stuttersPer10Min >= 10 ? 'bad' : 'warn'));
+    }
     { const cc = clockChip(d.clock); if (cc) mids.push(cc); }
     if (d.running && d.active.length) mids.push(stat('Status', `${d.active.length} issue${d.active.length > 1 ? 's' : ''}`, '', 'bad'));
     $('#mid').innerHTML = thinkHtml(d) +
@@ -1025,6 +1057,7 @@ async function sonosView(token) {
     <div class="panel" id="thinkp"><h2>What Sonos is thinking</h2><div id="thinkbox"></div></div>
     <div class="panel" id="fanlink" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"></div>
     <div class="panel" id="clockp"></div>
+    <div class="panel" id="fpsp"></div>
     <div class="panel" id="vgp"></div>
     <div class="panel" id="ctl"></div>
     <div class="panel" id="opt"><div class="empty">Loading…</div></div>`;
@@ -1042,6 +1075,7 @@ async function sonosView(token) {
       <span class="muted" style="flex:1;min-width:200px">${f && f.available ? (f.mode === 'off' ? 'Using the laptop\u2019s own fan curve.' : `Mode ${esc(f.mode)} \u00B7 now ${esc(FANNAME[f.applied] || f.applied)} \u2014 ${esc(f.why)}`) : 'ASUS driver not found.'}</span>
       <a href="#/fans" style="color:var(--blue)">Open Fans \u2192</a>`;
     clockPanel($('#clockp'), d.clock);
+    fpsPanel($('#fpsp'), d.fps);
     ctlUpdate($('#ctl'), d.control, d.running, () => setTimeout(tick, 300));
     const o = await api('/api/optimiser');
     if (token !== view) return;

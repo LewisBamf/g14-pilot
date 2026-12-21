@@ -1,6 +1,6 @@
 ; Inno Setup script for G14 Pilot. Build with build.ps1 (or open this in the Inno Setup compiler after running dotnet publish).
 #define AppName "G14 Pilot"
-#define AppVersion "0.8.3"
+#define AppVersion "0.8.5"
 #define AppExe "G14Pilot.exe"
 
 [Setup]
@@ -30,6 +30,7 @@ Source: "..\publish\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "register-task.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
 Name: "{autoprograms}\G14 Pilot Dashboard"; Filename: "{app}\{#AppExe}"; Parameters: "--open"

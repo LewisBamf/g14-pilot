@@ -216,6 +216,30 @@ public sealed class DashboardServer : IDisposable
                     SendJson(ctx, new { ok = true, fans = FansPayload() });
                     return;
 
+                case ("POST", "fps"):
+                {
+                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
+                    bool? on = null;
+                    try { var el = JsonDocument.Parse(json).RootElement; if (el.TryGetProperty("enabled", out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False) on = v.GetBoolean(); } catch { }
+                    if (_service.Fps is null || on is null) { SendJson(ctx, new { ok = false, error = "Couldn't read that." }); return; }
+                    _service.Fps.SetEnabled(on.Value);
+                    SendJson(ctx, new { ok = true });
+                    return;
+                }
+
+                case ("POST", "diagnostics"):
+                {
+                    try
+                    {
+                        var live = JsonSerializer.Serialize(_service.Snapshot(300), Json);
+                        var file = Diagnosis.Bundle.Create(Program.DataDir, live);
+                        if (OperatingSystem.IsWindows()) { try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); } catch { } }
+                        SendJson(ctx, new { ok = true, file });
+                    }
+                    catch (Exception ex) { SendJson(ctx, new { ok = false, error = ex.Message }); }
+                    return;
+                }
+
                 case ("GET", "vanguard"):
                     SendJson(ctx, Control.VanguardCheck.Run());
                     return;

@@ -45,6 +45,20 @@ Remove-Item publish, dist -Recurse -Force -ErrorAction SilentlyContinue
 dotnet publish G14Pilot.csproj -c Release -r win-x64 --self-contained true `
     -p:PilotGui=true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+
+# Frame capture: Intel PresentMon console app (MIT licence), bundled into tools\. Optional: without it the app runs with fps capture shown as unavailable.
+if (-not (Get-ChildItem tools\PresentMon*.exe -ErrorAction SilentlyContinue)) {
+    try {
+        New-Item -ItemType Directory -Force tools | Out-Null
+        $rels = Invoke-RestMethod "https://api.github.com/repos/GameTechDev/PresentMon/releases?per_page=30" -Headers @{ "User-Agent" = "G14Pilot-build" }
+        $asset = $rels | ForEach-Object { $_.assets } | Where-Object { $_.name -match '^PresentMon-[0-9.]+-x64\.exe$' } | Select-Object -First 1
+        if ($asset) {
+            Invoke-WebRequest $asset.browser_download_url -OutFile "tools\PresentMon.exe" -Headers @{ "User-Agent" = "G14Pilot-build" }
+            Invoke-WebRequest "https://raw.githubusercontent.com/GameTechDev/PresentMon/main/LICENSE.txt" -OutFile "tools\PresentMon-LICENSE.txt" -ErrorAction SilentlyContinue
+            Write-Host "Bundled $($asset.name) for frame capture." -ForegroundColor Green
+        } else { Write-Warning "No PresentMon console download found; frame capture will show as unavailable." }
+    } catch { Write-Warning "Couldn't download PresentMon ($_); frame capture will show as unavailable." }
+}
 Write-Host "Built publish\G14Pilot.exe" -ForegroundColor Cyan
 
 if ($SkipInstaller) { exit 0 }

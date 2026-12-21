@@ -45,6 +45,10 @@ public sealed class SessionRecord
     public int? CoolCpuTemp { get; set; }
     public int? CoolCpuClock { get; set; }
     public int? CoolCpuUtil { get; set; }
+    public double? AvgFps { get; set; }
+    public double? Low1Fps { get; set; }
+    public int? Stutters { get; set; }
+    public int? ClockCapMhz { get; set; }
 }
 
 public sealed class InsightHistory { public List<SessionRecord> Sessions { get; set; } = new(); }
@@ -191,7 +195,7 @@ public sealed class InsightEngine
     public int SoakMinutes { get { lock (_lock) return (int)(_hotSec / 60); } }
     public int SoakLevel { get { lock (_lock) return _level; } }
 
-    public void EndSession(string game, DateTime now)
+    public void EndSession(string game, DateTime now, G14Pilot.Fps.FpsSnapshot? fps = null, int clockCap = 0)
     {
         lock (_lock)
         {
@@ -200,6 +204,8 @@ public sealed class InsightEngine
             if (minutes >= 10 && _samples.Count >= 100)
             {
                 var rec = new SessionRecord { Date = now, Game = game, Minutes = Math.Round(minutes, 1) };
+                if (fps is { Frames: > 1000 }) { rec.AvgFps = fps.SessionAvgFps; rec.Low1Fps = fps.SessionLow1Fps; rec.Stutters = fps.SessionStutters; }
+                if (clockCap > 0) rec.ClockCapMhz = clockCap;
 
                 // fan health: RPM per commanded %, only when the fan was commanded >= 60 % and holding steady
                 rec.CpuRpmPerPct = RpmPerPct(_samples.Select(x => (x.cpuRpm, x.cpuPct)));

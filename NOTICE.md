@@ -10,3 +10,8 @@ It runs inside the separately installed **PawnIO** driver by namazso (https://pa
 
 Because of the GPL-3.0 code, G14 Pilot as a whole is distributed under GPL-3.0 (see `LICENSE`). That is fine for personal use;
 if you ever share it, share the source with it.
+
+
+## PresentMon
+
+The installer bundles Intel's PresentMon console application (https://github.com/GameTechDev/PresentMon), MIT licence, Copyright (C) 2017-2024 Intel Corporation, unmodified, in the `tools` folder with its licence text. G14 Pilot runs it to read frame times.

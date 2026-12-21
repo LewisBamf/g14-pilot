@@ -70,6 +70,7 @@ public sealed class PilotService
                     Fans?.SetGuard(gameGuard, now);
                     _guardNow = gameGuard;
                     Clock?.SetGuard(gameGuard);
+                    try { Fps?.SetGuard(gameGuard); Fps?.Tick(); } catch { }
                     NoteGuard(guard);
                 }
                 _nextDetect = now.AddSeconds(3);
@@ -88,6 +89,7 @@ public sealed class PilotService
                         Insights?.BeginSession(now);
                         _control.BeginSession(_session.Game, Record);
                         try { Clock?.Begin(_session.Game, _control.ResolveProfile(_session.Game).AllowKernel, _guardNow, now); } catch { }
+                        try { Fps?.Begin(Sonos is null ? new[] { _session.Game } : Sonos.ProcessNamesFor(_session.Game, _detector.Known()).ToList(), _guardNow); } catch { }
                         Sonos?.Begin(_session.Game, Sonos.ProcessNamesFor(_session.Game, _detector.Known()),
                             _control.ResolveProfile(_session.Game).AllowKernel, _control.Profiles, Record);
                     }
@@ -108,6 +110,7 @@ public sealed class PilotService
 
             Reading reading;
             lock (_sensorGate) reading = _sensors.Read();
+            LastCpuClock = reading.CpuClockMhz;
             lock (_gate)
             {
                 if (_session is { } cur)
@@ -132,6 +135,7 @@ public sealed class PilotService
         Sonos?.End(null);
         try { Fans?.Dispose(); } catch { }   // laptop's own fan curve goes back
         try { Clock?.Release(); } catch { }  // and no clock cap is left behind
+        try { Fps?.Dispose(); } catch { }
         _control.Dispose();   // restores the normal CPU limits if anything is still changed
     }
 
@@ -141,8 +145,13 @@ public sealed class PilotService
         if (_session is null) return;
         _control.OnSessionEnd(Record);
         Sonos?.End(Record);
+        int cap = Clock?.Status().CapMhz ?? 0;
         try { Clock?.End(_session.Game, DateTime.Now); } catch { }   // takes the clock cap off, then learns from the session
-        Insights?.EndSession(_session.Game, DateTime.Now);
+        G14Pilot.Fps.FpsSnapshot? fps = null;
+        try { fps = Fps?.End(); } catch { }
+        if (fps is { Frames: > 1000 })
+            Thoughts.Add("info", $"{Pretty(_session.Game)}: {fps.SessionAvgFps:0} fps average, 1% low {fps.SessionLow1Fps:0}, {fps.SessionStutters} stutters.");
+        Insights?.EndSession(_session.Game, DateTime.Now, fps, cap);
         Thoughts.Add("info", $"{Pretty(_session.Game)} closed. Everything put back to normal.");
         _session.Dispose();
         _session = null;
@@ -155,6 +164,10 @@ public sealed class PilotService
     public InsightEngine? Insights { get; set; }
     /// <summary>Holds a steady CPU clock in games that boost and fall. Optional; set after construction.</summary>
     public ClockManager? Clock { get; set; }
+    /// <summary>Frame-rate capture (PresentMon). Optional; set after construction.</summary>
+    public G14Pilot.Fps.FpsMonitor? Fps { get; set; }
+    /// <summary>Latest CPU clock read (for the simulated frame source).</summary>
+    public int LastCpuClock { get; private set; }
     public SonosThoughts Thoughts { get; set; } = new();
 
     string? _lastGuard;
@@ -219,7 +232,7 @@ public sealed class PilotService
             var s = _session;
             if (s is null)
                 return new LiveDto(false, null, null, null, 0, new SeriesDto(), new(), new(), _sensors.Describe(), new(), new(), _control.Status(), new(),
-                    Fans?.Status(DateTime.Now, false), IdleReading(), ThoughtList(), InsightList(), SonosState(false), Clock?.Status());
+                    Fans?.Status(DateTime.Now, false), IdleReading(), ThoughtList(), InsightList(), SonosState(false), Clock?.Status(), Fps?.Snapshot());
 
             var rows = s.Recent(windowSec);
             double elapsed = s.Latest is { } l ? (l.Time - s.Start).TotalSeconds : 0;
@@ -233,7 +246,7 @@ public sealed class PilotService
                 Advisor.From(s.Stats()).Select(x => new SuggestionDto(x.Severity, x.Title, x.Detail)).ToList(),
                 _control.Status(),
                 s.Actions.Select(a => new ActionDto(Math.Round((a.Time - s.Start).TotalSeconds, 1), a.Kind, a.FromW, a.ToW, a.Reason)).ToList(),
-                Fans?.Status(DateTime.Now, true), IdleReading(), ThoughtList(), InsightList(), SonosState(true), Clock?.Status());
+                Fans?.Status(DateTime.Now, true), IdleReading(), ThoughtList(), InsightList(), SonosState(true), Clock?.Status(), Fps?.Snapshot());
         }
     }
 
