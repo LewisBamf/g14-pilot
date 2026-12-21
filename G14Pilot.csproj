@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>LatestMajor</RollForward>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>G14Pilot</RootNamespace>
+    <AssemblyName>G14Pilot</AssemblyName>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <Version>0.8.3</Version>
+    <ApplicationIcon>Tray\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <!-- Installed build: no console window. The dev build (dotnet run) stays a console app so the once-off sensor check prints. -->
+  <PropertyGroup Condition="'$(PilotGui)' == 'true'">
+    <OutputType>WinExe</OutputType>
+    <DefineConstants>$(DefineConstants);PILOT_GUI</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Web\index.html" LogicalName="index.html" />
+    <EmbeddedResource Include="Tray\tray.png" LogicalName="tray.png" />
+    <EmbeddedResource Include="Smu\RyzenSMU.bin" LogicalName="G14Pilot.RyzenSMU.bin" />
+  </ItemGroup>
+
+</Project>

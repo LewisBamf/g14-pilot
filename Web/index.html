@@ -1,0 +1,1350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G14 Pilot</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1428'/%3E%3Cpath d='M12 44a22 22 0 1 1 40 0' fill='none' stroke='%232f6fed' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M32 40l11-15' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='40' r='4' fill='%23e8f0ff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0a1428; --panel: #10203f; --panel2: #162b52; --line: #223f73;
+    --text: #e8f0ff; --muted: #8ea6d1;
+    --blue: #5aa2ff; --blue-strong: #2f6fed; --cyan: #22d3ee; --indigo: #a5b4fc;
+    --ok: #3ddbb0; --warn: #f5b335; --bad: #ff5d6c;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body { background: radial-gradient(1200px 500px at 50% -200px, #14306a 0%, var(--bg) 70%) no-repeat, var(--bg); min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 18px; padding: 14px 24px; border-bottom: 1px solid var(--line);
+    background: rgba(10,20,40,.85); backdrop-filter: blur(6px); position: sticky; top: 0; z-index: 5; }
+  .brand { font-weight: 700; font-size: 18px; letter-spacing: .2px; display: flex; align-items: center; gap: 10px; }
+  .brand .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 12px var(--blue); }
+  .brand .dot.live { background: var(--ok); box-shadow: 0 0 12px var(--ok); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  nav { display: flex; gap: 6px; }
+  nav a { color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 8px; font-weight: 600; }
+  nav a:hover { color: var(--text); background: var(--panel); }
+  nav a.active { color: #fff; background: var(--blue-strong); }
+  .spacer { flex: 1; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2);
+    color: var(--text); padding: 7px 14px; font-weight: 600; }
+  button:hover { border-color: var(--blue); }
+  button.primary { background: var(--blue-strong); border-color: var(--blue-strong); }
+  button.primary:hover { background: #3f7dff; }
+  button.danger:hover { border-color: var(--bad); color: var(--bad); }
+  button.ghost { background: transparent; }
+  main { max-width: 1280px; margin: 0 auto; padding: 22px 24px 60px; }
+  h2 { margin: 0 0 12px; font-size: 18px; }
+  .muted { color: var(--muted); }
+
+  .banner { border-radius: 14px; padding: 16px 20px; margin-bottom: 18px; border: 1px solid var(--line);
+    background: linear-gradient(135deg, #12306a, #0f2350); display: flex; gap: 16px; align-items: center; }
+  .banner .icon { font-size: 26px; line-height: 1; }
+  .banner .title { font-weight: 700; font-size: 17px; }
+  .banner .sub { color: var(--muted); margin-top: 2px; }
+  .banner.ok { border-color: #1f6f66; background: linear-gradient(135deg, #0f3a5c, #0e2c52); }
+  .banner.warn { border-color: #8a6a1a; background: linear-gradient(135deg, #3b3314, #1f2b4d); }
+  .banner.idle { background: var(--panel); }
+  .banner ul { margin: 6px 0 0; padding-left: 18px; }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .8px; font-weight: 600; }
+  .card .value { font-size: 30px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .card .value small { font-size: 15px; color: var(--muted); font-weight: 600; margin-left: 3px; }
+  .card .sub { color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .t-warn { color: var(--warn); } .t-bad { color: var(--bad); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 14px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } main { padding: 16px 12px 50px; } }
+  .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px 8px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .chart-title { font-weight: 700; }
+  .legend { color: var(--muted); font-size: 12px; display: flex; gap: 12px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .cv { position: relative; height: 200px; }
+  .cv canvas { width: 100%; height: 100%; display: block; }
+  .tip { position: absolute; pointer-events: none; display: none; background: #0b1936; border: 1px solid var(--blue);
+    border-radius: 8px; padding: 7px 10px; font-size: 12.5px; z-index: 3; white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+  .tip b { color: #fff; } .tip .ev { margin-top: 5px; max-width: 320px; white-space: normal; color: var(--warn); }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin: 18px 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .8px; padding: 8px 10px; }
+  td { padding: 11px 10px; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  tr.row { cursor: pointer; } tr.row:hover td { background: var(--panel2); }
+  .badge { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #1d3a73; color: #cfe0ff; }
+  .badge.warn { background: #4a3a10; color: var(--warn); } .badge.live { background: #0f4a44; color: var(--ok); }
+  .finding { display: grid; grid-template-columns: 64px 150px 1fr; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .finding:first-child { border-top: 0; }
+  .finding .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .finding .rule { font-weight: 700; color: var(--blue); } .finding.warning .rule { color: var(--warn); }
+  .finding.info .msg { color: var(--muted); }
+  @media (max-width: 700px) { .finding { grid-template-columns: 56px 1fr; } .finding .rule { grid-column: 2; } .finding .msg { grid-column: 1 / -1; } }
+  pre.summary { margin: 0; white-space: pre-wrap; font: 13.5px/1.55 ui-monospace, Consolas, monospace; color: #cfe0ff; }
+  textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text);
+    padding: 8px 10px; font: inherit; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--blue); }
+  .row-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .empty { text-align: center; padding: 38px 10px; color: var(--muted); }
+  details summary { cursor: pointer; color: var(--muted); }
+  details pre { white-space: pre-wrap; color: #cfe0ff; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+
+  .dials { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .dial { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 12px; text-align: center; transition: border-color .3s, box-shadow .3s; }
+  .dial.warn { border-color: #8a6a1a; box-shadow: 0 0 22px rgba(245,179,53,.10); }
+  .dial.bad { border-color: #a63a47; box-shadow: 0 0 26px rgba(255,93,108,.16); }
+  .dial svg { width: 100%; max-width: 250px; height: auto; display: block; margin: 0 auto; }
+  .dial .dlabel { font-weight: 700; letter-spacing: .2px; margin-top: -4px; }
+  .dial .dstate { font-size: 12.5px; font-weight: 700; margin-top: 1px; }
+  .dstate.good { color: var(--ok); } .dstate.warn { color: var(--warn); } .dstate.bad { color: var(--bad); } .dstate.idle { color: var(--muted); }
+  .marks { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .marks i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .dbadge { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; border: 0; padding: 0; font-weight: 800; font-size: 15px; line-height: 26px; cursor: pointer; color: #07101f; background: var(--blue); }
+  .dbadge.warn { background: var(--warn); } .dbadge.bad { background: var(--bad); color: #fff; }
+  .dinfo { text-align: left; font-size: 13px; color: var(--text); background: #0b1936; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-top: 10px; }
+  .dinfo p { margin: 0 0 6px; } .dinfo p:last-child { margin: 0; }
+  .legend-note { color: var(--muted); font-size: 12.5px; margin: -4px 0 16px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .legend-note i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
+  .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); font-weight: 700; margin: 22px 0 10px; }
+  .sugg { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 10px; padding: 11px 14px; margin-bottom: 10px; }
+  .sugg.warning { border-left-color: var(--warn); } .sugg.ok { border-left-color: var(--ok); }
+  .sugg b { display: block; margin-bottom: 3px; } .sugg span { color: var(--muted); font-size: 14px; }
+  table.kv td:first-child { color: var(--muted); } table.kv td.na { color: var(--muted); font-style: italic; }
+  table.kv code { color: #8fb4ff; font-size: 12px; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; background: #1d3a73; color: #cfe0ff; }
+  .pill.live { background: #0f4a44; color: var(--ok); } .pill.paused { background: #4a3a10; color: var(--warn); }
+  .pill.unavailable, .pill.off { background: #1b2a4a; color: var(--muted); }
+  .notice { background: #3b3314; border: 1px solid #8a6a1a; color: #ffe2a0; border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; font-size: 14px; }
+  .ctl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 10px 0; }
+  .ctl-grid label { display: block; font-size: 12.5px; color: var(--muted); }
+  .ctl-grid input { width: 100%; margin-top: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 7px 9px; font: inherit; }
+  .ctl-grid input:focus { outline: none; border-color: var(--blue); }
+  .ctl-grid select { width: 100%; margin-top: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 7px 9px; font: inherit; }
+  .ptable td:first-child { min-width: 170px; }
+  .chip { display: inline-block; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 1px 9px; margin: 2px 2px; font-size: 12px; }
+  .chip a { color: var(--muted); text-decoration: none; margin-left: 4px; }
+  .ctl-grid label.chk { grid-column: 1 / -1; display: flex; gap: 8px; align-items: flex-start; }
+  .ctl-grid label.chk input { width: auto; margin: 2px 6px 0 0; }
+  button:disabled { opacity: .45; cursor: not-allowed; } button:disabled:hover { border-color: var(--line); }
+  .kind { font-weight: 700; } .kind.lowered { color: var(--warn); } .kind.raised { color: var(--ok); } .kind.restored { color: var(--blue); } .kind.warning { color: var(--bad); }
+
+  .kind.applied { color: var(--blue); } .kind.info { color: var(--muted); }
+  table.ptable td { padding: 8px 6px; vertical-align: middle; }
+  table.ptable input, table.ptable select { width: 78px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 6px 7px; font: inherit; }
+  table.ptable select { width: 112px; } table.ptable input::placeholder { color: #4d6694; }
+  table.ptable input:focus, table.ptable select:focus { outline: none; border-color: var(--blue); }
+  .add-game { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+  .add-game label { font-size: 12.5px; color: var(--muted); display: block; }
+  .add-game input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; color: var(--text); padding: 7px 9px; font: inherit; margin-top: 4px; }
+
+  /* ============ v0.8 look: glass cockpit ============ */
+  :root { --glass: rgba(16,32,63,.62); --glass-line: rgba(90,162,255,.22); --glow: 0 0 28px rgba(47,111,237,.28); }
+  body { background:
+      radial-gradient(900px 420px at 15% -120px, rgba(47,111,237,.38) 0%, transparent 70%),
+      radial-gradient(800px 380px at 90% -80px, rgba(34,211,238,.16) 0%, transparent 70%),
+      linear-gradient(180deg, #091227 0%, #070e1f 100%) fixed; }
+  header { flex-wrap: wrap; padding: 10px 22px; background: rgba(8,16,34,.72); border-bottom: 1px solid var(--glass-line); }
+  .brand svg { width: 26px; height: 26px; display: block; }
+  .brand .dot { display: none; }
+  .brand .name { letter-spacing: .4px; }
+  .brand .name small { font-weight: 600; color: var(--muted); margin-left: 6px; font-size: 12px; }
+  nav { background: rgba(16,32,63,.7); border: 1px solid var(--glass-line); border-radius: 999px; padding: 3px; }
+  nav a { border-radius: 999px; padding: 6px 16px; font-size: 14px; }
+  nav a.active { background: linear-gradient(135deg, #2f6fed, #3b8bff); box-shadow: 0 0 16px rgba(47,111,237,.5); }
+  .sonos-chip { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); padding: 5px 12px; border-radius: 999px;
+    border: 1px solid var(--glass-line); background: rgba(16,32,63,.5); }
+  .sonos-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 10px var(--blue); }
+  .sonos-chip.watching i { background: var(--ok); box-shadow: 0 0 10px var(--ok); animation: pulse 1.8s infinite; }
+  .sonos-chip.acting i { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); animation: pulse .8s infinite; }
+  .sonos-chip.warn i { background: var(--warn); box-shadow: 0 0 12px var(--warn); animation: pulse .9s infinite; }
+  main { max-width: 1320px; }
+  .panel, .card, .chart, .dial, .sugg { border-radius: 18px; background: var(--glass); border-color: var(--glass-line); backdrop-filter: blur(8px); }
+  .banner { border-radius: 18px; }
+  button { border-radius: 10px; transition: border-color .15s, box-shadow .15s, background .15s; }
+  button:hover { box-shadow: 0 0 14px rgba(90,162,255,.25); }
+  button.primary { background: linear-gradient(135deg, #2f6fed, #3b8bff); }
+
+  .cockpit { position: relative; border-radius: 28px; padding: 22px 24px 18px; margin-bottom: 16px;
+    background: linear-gradient(160deg, rgba(20,44,92,.78), rgba(9,18,40,.82));
+    border: 1px solid rgba(90,162,255,.30); box-shadow: 0 0 0 1px rgba(255,255,255,.02) inset, 0 24px 60px rgba(0,0,0,.45), var(--glow);
+    display: grid; grid-template-columns: minmax(250px, 1fr) minmax(320px, 1.15fr) minmax(250px, 1fr); gap: 18px; align-items: start; }
+  .cockpit::before { content: ""; position: absolute; inset: 0; border-radius: 28px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,255,255,.06), transparent 22%); }
+  @media (max-width: 1050px) { .cockpit { grid-template-columns: 1fr; } .cockpit .mid { order: -1; } }
+  .gwrap { position: relative; text-align: center; }
+  .gwrap svg { width: 100%; max-width: 330px; height: auto; display: block; margin: 0 auto; overflow: visible; }
+  .gwrap .dbadge { top: 0; right: 8%; }
+  .gstate { font-size: 13px; font-weight: 700; margin-top: -6px; letter-spacing: .3px; }
+  .gmarks { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .gmarks i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .stat { min-width: 92px; padding: 7px 12px; border-radius: 14px; background: rgba(8,16,34,.55); border: 1px solid var(--glass-line); text-align: left; }
+  .stat .k { font-size: 10.5px; letter-spacing: .9px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .stat .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .stat .v small { font-size: 12px; color: var(--muted); font-weight: 600; margin-left: 2px; }
+  .stat.warn .v { color: var(--warn); } .stat.bad .v { color: var(--bad); }
+  .dinfo-wide { grid-column: 1 / -1; }
+
+  .mid { display: flex; flex-direction: column; gap: 12px; }
+  .think { position: relative; border-radius: 18px; padding: 12px 14px 10px; background: rgba(6,13,30,.72); border: 1px solid rgba(90,162,255,.45);
+    box-shadow: 0 0 22px rgba(47,111,237,.35), inset 0 0 22px rgba(47,111,237,.10); transition: box-shadow .4s, border-color .4s; }
+  .think.watching { border-color: rgba(61,219,176,.5); box-shadow: 0 0 22px rgba(61,219,176,.28), inset 0 0 22px rgba(61,219,176,.08); }
+  .think.acting { border-color: rgba(34,211,238,.8); box-shadow: 0 0 30px rgba(34,211,238,.5), inset 0 0 26px rgba(34,211,238,.14); animation: glow 1.2s ease-in-out infinite; }
+  .think.warn { border-color: rgba(245,179,53,.75); box-shadow: 0 0 28px rgba(245,179,53,.40), inset 0 0 24px rgba(245,179,53,.10); animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow { 50% { filter: brightness(1.25); } }
+  .think .th { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; font-weight: 800; color: var(--blue); }
+  .think .th i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; animation: pulse 1.6s infinite; }
+  .think.watching .th { color: var(--ok); } .think.acting .th { color: var(--cyan); } .think.warn .th { color: var(--warn); }
+  .think .th span.state { margin-left: auto; color: var(--muted); letter-spacing: .6px; }
+  .tl { margin-top: 8px; display: grid; gap: 5px; }
+  .tl .t { display: grid; grid-template-columns: 58px 1fr; gap: 8px; font-size: 13px; color: var(--muted); line-height: 1.35; }
+  .tl .t:first-child { color: var(--text); font-size: 14.5px; }
+  .tl .t:nth-child(n+4) { opacity: .6; }
+  .tl .t .w { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .8; padding-top: 1px; }
+  .tl .t.act .m::before, .tl .t.warn .m::before, .tl .t.info .m::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  .tl .t.act .m::before { background: var(--cyan); } .tl .t.warn .m::before { background: var(--warn); } .tl .t.info .m::before { background: var(--blue); }
+  .tl .t:first-child .m::after { content: "\2588"; margin-left: 3px; color: var(--cyan); animation: blink 1s steps(1) infinite; font-size: 11px; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .route { border-radius: 16px; background: rgba(6,13,30,.55); border: 1px solid var(--glass-line); padding: 8px 10px 4px; }
+  .route svg { width: 100%; height: 74px; display: block; }
+  .route .cap { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); }
+  .gears { display: flex; gap: 6px; justify-content: center; padding: 6px; border-radius: 999px; background: rgba(6,13,30,.6); border: 1px solid var(--glass-line); }
+  .gears button { flex: 1; border: 0; background: transparent; color: var(--muted); letter-spacing: 1.4px; font-size: 12px; font-weight: 800; padding: 8px 4px; border-radius: 999px; }
+  .gears button:hover { color: var(--text); box-shadow: none; background: rgba(90,162,255,.12); }
+  .gears button.sel { color: #fff; background: rgba(47,111,237,.35); box-shadow: 0 0 0 1px rgba(90,162,255,.6) inset; }
+  .gears button.now { color: #06101f; background: linear-gradient(135deg, #22d3ee, #5aa2ff); box-shadow: 0 0 18px rgba(34,211,238,.55); }
+  .gears-cap { text-align: center; font-size: 12.5px; color: var(--muted); margin-top: -4px; min-height: 18px; }
+  .midchips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+  .row4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .mini { position: relative; padding: 10px 12px 12px; text-align: center; border-radius: 20px; background: var(--glass); border: 1px solid var(--glass-line); }
+  .mini.warn { border-color: #8a6a1a; box-shadow: 0 0 22px rgba(245,179,53,.10); } .mini.bad { border-color: #a63a47; box-shadow: 0 0 26px rgba(255,93,108,.16); }
+  .mini svg { width: 100%; max-width: 210px; height: auto; display: block; margin: 0 auto; }
+  .fanbar { height: 10px; border-radius: 999px; background: #162b52; overflow: hidden; margin: 10px 4px 4px; }
+  .fanbar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #22d3ee, #5aa2ff); box-shadow: 0 0 12px rgba(34,211,238,.6); transition: width .6s; }
+  .fanbig { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 16px; } .fanbig small { font-size: 15px; color: var(--muted); }
+
+  .insight { display: flex; gap: 14px; border-radius: 18px; padding: 14px 18px; margin-bottom: 14px; border: 1px solid #8a6a1a;
+    background: linear-gradient(135deg, rgba(74,58,16,.75), rgba(16,32,63,.7)); box-shadow: 0 0 26px rgba(245,179,53,.12); }
+  .insight.info { border-color: rgba(90,162,255,.5); background: linear-gradient(135deg, rgba(18,48,106,.75), rgba(16,32,63,.7)); box-shadow: none; }
+  .insight .ic { font-size: 24px; line-height: 1.2; } .insight b { font-size: 15.5px; } .insight p { margin: 3px 0 0; color: #dfe9ff; font-size: 14px; }
+
+  /* fans page */
+  .modes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 10px 0 6px; }
+  .mode { padding: 14px 10px; border-radius: 16px; text-align: center; background: var(--glass); border: 1px solid var(--glass-line); cursor: pointer; color: var(--muted); }
+  .mode b { display: block; color: var(--text); letter-spacing: 1px; font-size: 14px; } .mode span { font-size: 12px; }
+  .mode:hover { border-color: var(--blue); }
+  .mode.sel { border-color: #5aa2ff; box-shadow: 0 0 0 1px #5aa2ff inset, 0 0 20px rgba(47,111,237,.35); }
+  .mode.now b { color: var(--cyan); text-shadow: 0 0 12px rgba(34,211,238,.6); }
+  @media (max-width: 760px) { .modes { grid-template-columns: repeat(2, 1fr); } }
+  .tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; border: 1px solid var(--glass-line); background: rgba(6,13,30,.5); margin-right: 10px; }
+  .tabs button { border: 0; background: transparent; border-radius: 999px; padding: 5px 14px; color: var(--muted); }
+  .tabs button.on { background: #2f6fed; color: #fff; }
+  .editor { border-radius: 18px; background: rgba(6,13,30,.55); border: 1px solid var(--glass-line); padding: 8px; touch-action: none; }
+  .editor svg { width: 100%; max-width: 1000px; height: auto; display: block; margin: 0 auto; user-select: none; }
+  .editor .handle { cursor: grab; outline: none; } .editor .handle:focus circle.h, .editor .handle:hover circle.h { stroke: #fff; }
+  .fanlive { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
+  .fl { padding: 12px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-line); }
+  .fl .n { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; } .fl .n small { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .faq { border-left: 3px solid var(--blue); padding: 4px 0 4px 14px; margin: 10px 0; color: #cfe0ff; font-size: 14px; } .faq b { color: #fff; }
+  .toast { position: fixed; right: 20px; bottom: 20px; background: #0b1936; border: 1px solid var(--blue); padding: 10px 14px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 20; max-width: 420px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0a1428"/><path d="M12 44a22 22 0 1 1 40 0" fill="none" stroke="#2f6fed" stroke-width="7" stroke-linecap="round"/><path d="M12 44a22 22 0 0 1 12-19.6" fill="none" stroke="#22d3ee" stroke-width="7" stroke-linecap="round"/><path d="M32 40l11-15" stroke="#e8f0ff" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="40" r="4.5" fill="#e8f0ff"/></svg>
+    <span class="dot" id="dot"></span><span class="name">G14 Pilot<small>v0.8.3</small></span></div>
+  <nav>
+    <a href="#/live" id="nav-live">Live</a>
+    <a href="#/fans" id="nav-fans">Fans</a>
+    <a href="#/sessions" id="nav-sessions">Sessions</a>
+    <a href="#/profiles" id="nav-profiles">Profiles</a>
+    <a href="#/sonos" id="nav-sonos">Sonos</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="sonos-chip" id="schip"><i></i><span>Sonos</span></div>
+  <button class="ghost danger" id="quit" title="Stop G14 Pilot (puts the laptop's own fan curve and power limits back)">Quit</button>
+</header>
+<main id="app"></main>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { 'X-Pilot': '1', ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error((await r.text()) || r.status);
+  const ct = r.headers.get('content-type') || '';
+  return ct.includes('json') ? r.json() : r.text();
+}
+
+// ---------- formatting ----------
+const dur = s => {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? `${h}h ${m}m` : m ? `${m}m ${String(x).padStart(2, '0')}s` : `${x}s`;
+};
+const clock = s => { s = Math.round(s); const m = Math.floor(s / 60); return m >= 60 ? `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}h` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+const num = (v, d = 0) => v == null ? '–' : Number(v).toFixed(d);
+const when = iso => new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const tempClass = (v, warn, bad) => v == null ? '' : v >= bad ? 't-bad' : v >= warn ? 't-warn' : '';
+const FLAGS = [[1,'Idle'],[2,'App clocks'],[4,'Power cap'],[8,'HW slowdown'],[16,'Sync boost'],[32,'Thermal (SW)'],[64,'Thermal (HW)'],[128,'Power brake'],[256,'Display clock']];
+const flagText = v => FLAGS.filter(([b]) => v & b).map(([, n]) => n).join(', ') || 'none';
+
+// ---------- line chart (canvas, no libraries) ----------
+function niceStep(range, n) {
+  const raw = range / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+}
+function LineChart(host, cfg) {
+  const wrap = document.createElement('div');
+  wrap.className = 'chart';
+  wrap.innerHTML = `<div class="chart-head"><span class="chart-title">${cfg.title}</span>
+    <span class="legend">${cfg.series.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</span></div>
+    <div class="cv"><canvas></canvas><div class="tip"></div></div>`;
+  host.appendChild(wrap);
+  const canvas = $('canvas', wrap), tip = $('.tip', wrap), ctx = canvas.getContext('2d');
+  const pad = { l: 50, r: 12, t: 8, b: 22 };
+  let data = null, events = [], hover = null;
+
+  function geometry() {
+    const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h, pw: w - pad.l - pad.r, ph: h - pad.t - pad.b };
+  }
+  function yRange() {
+    let lo = Infinity, hi = -Infinity;
+    for (const s of cfg.series) for (const v of data[s.key] || []) if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    for (const r of cfg.refs || []) { lo = Math.min(lo, r.y); hi = Math.max(hi, r.y); }
+    if (!isFinite(lo)) { lo = 0; hi = 1; }
+    if (cfg.min != null) lo = cfg.min; if (cfg.max != null) hi = cfg.max;
+    if (hi - lo < 1) hi = lo + 1;
+    const padv = (hi - lo) * 0.06;
+    if (cfg.min == null) lo -= padv; if (cfg.max == null) hi += padv;
+    const step = niceStep(hi - lo, 4);
+    return { lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step, step };
+  }
+  function draw() {
+    const g = geometry();
+    ctx.clearRect(0, 0, g.w, g.h);
+    const hasData = data && data.t.length && cfg.series.some(s => (data[s.key] || []).some(v => v != null));
+    if (!hasData) {
+      ctx.fillStyle = '#8ea6d1'; ctx.font = '13px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(cfg.empty || 'No data yet', g.w / 2, g.h / 2); return;
+    }
+    const t0 = data.t[0], t1 = Math.max(data.t[data.t.length - 1], t0 + 1);
+    const { lo, hi, step } = yRange();
+    const X = t => pad.l + (t - t0) / (t1 - t0) * g.pw;
+    const Y = v => pad.t + (1 - (v - lo) / (hi - lo)) * g.ph;
+
+    ctx.font = '11.5px system-ui'; ctx.textBaseline = 'middle';
+    for (let v = lo; v <= hi + 1e-9; v += step) {
+      ctx.strokeStyle = '#1b3463'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(pad.l, Y(v)); ctx.lineTo(g.w - pad.r, Y(v)); ctx.stroke();
+      ctx.fillStyle = '#8ea6d1'; ctx.textAlign = 'right'; ctx.fillText(Math.round(v * 10) / 10, pad.l - 7, Y(v));
+    }
+    const span = t1 - t0, steps = [10, 30, 60, 120, 300, 600, 1800, 3600, 7200];
+    const tstep = steps.find(s => span / s <= 6) || 7200;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let t = Math.ceil(t0 / tstep) * tstep; t <= t1; t += tstep) {
+      ctx.fillStyle = '#8ea6d1'; ctx.fillText(clock(t), X(t), g.h - pad.b + 6);
+    }
+    for (const r of cfg.refs || []) {
+      ctx.strokeStyle = r.color || '#f5b335'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(r.y)); ctx.lineTo(g.w - pad.r, Y(r.y)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = r.color || '#f5b335'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(r.label, g.w - pad.r - 2, Y(r.y) - 2);
+    }
+    for (const e of events) {
+      if (e.severity === 'info' || e.t < t0 || e.t > t1) continue;
+      ctx.strokeStyle = e.severity === 'critical' ? '#ff5d6c' : '#f5b335'; ctx.globalAlpha = .55; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(X(e.t), pad.t); ctx.lineTo(X(e.t), pad.t + g.ph); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    for (const s of cfg.series) {
+      const vals = data[s.key]; if (!vals) continue;
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.dash ? 1.4 : 2; ctx.lineJoin = 'round';
+      ctx.setLineDash(s.dash ? [4, 4] : []);
+      ctx.beginPath(); let pen = false;
+      for (let i = 0; i < vals.length; i++) {
+        if (vals[i] == null) { pen = false; continue; }
+        const x = X(data.t[i]), y = Y(vals[i]);
+        pen ? ctx.lineTo(x, y) : ctx.moveTo(x, y); pen = true;
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (hover != null) {
+      const i = nearest(hover - 0);
+      const x = X(data.t[i]);
+      ctx.strokeStyle = '#cfe0ff'; ctx.globalAlpha = .5; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + g.ph); ctx.stroke(); ctx.globalAlpha = 1;
+      for (const s of cfg.series) {
+        const v = (data[s.key] || [])[i]; if (v == null) continue;
+        ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(x, Y(v), 3.5, 0, 7); ctx.fill();
+      }
+    }
+    draw.geo = { X, t0, t1, g };
+  }
+  function nearest(px) {
+    const { t0, t1, g } = draw.geo;
+    const t = t0 + (px - pad.l) / g.pw * (t1 - t0);
+    let lo = 0, hi = data.t.length - 1;
+    while (lo < hi) { const m = (lo + hi) >> 1; data.t[m] < t ? lo = m + 1 : hi = m; }
+    if (lo > 0 && Math.abs(data.t[lo - 1] - t) < Math.abs(data.t[lo] - t)) lo--;
+    return lo;
+  }
+  canvas.addEventListener('mousemove', e => {
+    if (!data || !data.t.length || !draw.geo) return;
+    const rect = canvas.getBoundingClientRect(), px = e.clientX - rect.left;
+    hover = Math.min(Math.max(px, pad.l), rect.width - pad.r);
+    draw();
+    const i = nearest(hover), t = data.t[i];
+    const near = events.find(ev => ev.severity !== 'info' && Math.abs(draw.geo.X(ev.t) - hover) < 7);
+    const rows = cfg.series.map(s => {
+      const v = (data[s.key] || [])[i];
+      return `<div><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${s.color};margin-right:6px"></i>${s.name}: <b>${v == null ? '–' : (cfg.dec ? Number(v).toFixed(cfg.dec) : v)}${cfg.unit || ''}</b></div>`;
+    }).join('');
+    const thr = cfg.throttle && data.gpuThrottle ? `<div class="muted">GPU flags: ${flagText(data.gpuThrottle[i])}</div>` : '';
+    tip.innerHTML = `<div class="muted">${clock(t)} into session</div>${rows}${thr}${near ? `<div class="ev">${esc(near.rule)}: ${esc(near.message)}</div>` : ''}`;
+    tip.style.display = 'block';
+    const tw = tip.offsetWidth;
+    tip.style.left = (hover + 14 + tw > rect.width ? hover - tw - 14 : hover + 14) + 'px';
+    tip.style.top = '10px';
+  });
+  canvas.addEventListener('mouseleave', () => { hover = null; tip.style.display = 'none'; draw(); });
+  new ResizeObserver(() => draw()).observe(canvas);
+  return { set(d, ev) { data = d; events = ev || []; draw(); } };
+}
+
+const CHARTS = [
+  { title: 'Temperatures', unit: '°C', min: 30, series: [
+      { key: 'cpuTemp', name: 'CPU', color: '#5aa2ff' }, { key: 'gpuTemp', name: 'GPU', color: '#22d3ee' }],
+    refs: [{ y: 93, label: 'CPU limit ~93°C', color: '#f5b335' }] },
+  { title: 'Fan speed', unit: ' RPM', min: 0, series: [
+      { key: 'cpuFan', name: 'CPU fan', color: '#5aa2ff' }, { key: 'gpuFan', name: 'GPU fan', color: '#22d3ee' }] },
+  { title: 'CPU clock', unit: ' MHz', series: [{ key: 'cpuClock', name: 'CPU', color: '#5aa2ff' }] },
+  { title: 'GPU clock', unit: ' MHz', throttle: true, series: [{ key: 'gpuClock', name: 'GPU', color: '#22d3ee' }] },
+  { title: 'GPU power', unit: ' W', min: 0, dec: 1, series: [
+      { key: 'gpuPower', name: 'Draw', color: '#22d3ee' }, { key: 'gpuLimit', name: 'Limit', color: '#a5b4fc', dash: true }] },
+  { title: 'CPU power limit set for this game', unit: ' W', min: 0, empty: 'Not changed (normal limit)', series: [{ key: 'cpuLimit', name: 'Limit', color: '#a5b4fc' }] },
+  { title: 'Load', unit: '%', min: 0, max: 100, series: [
+      { key: 'cpuUtil', name: 'CPU', color: '#5aa2ff' }, { key: 'gpuUtil', name: 'GPU', color: '#22d3ee' }] },
+];
+function mountCharts(host) {
+  const grid = document.createElement('div'); grid.className = 'grid2'; host.appendChild(grid);
+  return CHARTS.map(c => LineChart(grid, c));
+}
+
+// ---------- views ----------
+let timer = null, view = 0;
+const app = $('#app');
+
+function findingsHtml(list) {
+  if (!list.length) return '<div class="empty">Nothing to report. No throttling detected.</div>';
+  return list.map(f => `<div class="finding ${f.severity}"><div class="when">${clock(f.t)}</div>
+    <div class="rule">${esc(f.rule)}</div><div class="msg">${esc(f.message)}</div></div>`).join('');
+}
+
+
+// ---------- power governor panel ----------
+const nice = x => String(x).replace(/_/g, ' ');
+const KIND = { cpu: 'CPU-bound / frame-capped', gpu: 'GPU-bound', balanced: 'Balanced' };
+const PILL = { live: 'Live', paused: 'Paused', off: 'Off', 'needs-test': 'Needs self-test', unavailable: 'Unavailable', blocked: 'Paused (Valorant)' };
+function actionsHtml(list) {
+  if (!list || !list.length) return '';
+  return list.map(a => `<div class="finding"><div class="when">${clock(a.t)}</div>
+    <div class="kind ${esc(a.kind)}">${esc(a.kind)}</div>
+    <div class="msg">${['lowered', 'raised', 'restored'].includes(a.kind) && a.fromW > 0 && a.toW > 0 ? `${a.fromW} → ${a.toW} W. ` : ''}${esc(a.reason)}</div></div>`).join('');
+}
+function ctlBuild(host, c, onChange) {
+  host.innerHTML = `<h2>Power tuning <span class="pill" id="cpill"></span></h2>
+    <p class="muted" style="margin:0 0 6px">Optional. The moment a game is detected, Sonos picks that game's settings from its profile and what earlier sessions taught it,
+    then applies them <b>once, at the first quiet moment while the game loads</b>. It never writes a voltage or power change while the CPU is flat out, and it never changes anything while you play.
+    When the game closes your normal settings come back, and the session is used to nudge the next one a small step, so each game settles into a good balance over a few sessions
+    (see <a href="#/profiles" style="color:var(--blue)">Profiles</a>). It never touches the kernel driver while Valorant is running.
+    If the PC ever restarts during a session, that game's undervolt is reset and capped. <b>Off by default.</b></p>
+    <div id="cbackend" class="muted" style="font-size:13px;margin-bottom:8px"></div>
+    <div id="cnotice"></div><div id="cmsg" class="muted" style="margin-bottom:10px"></div>
+    <div class="row-actions">
+      <button id="ctest">Run self-test</button>
+      <button id="con" class="primary">Turn on live control</button>
+      <button id="crest" class="ghost danger">Restore normal limits now</button>
+      <span id="cres" class="muted"></span></div>
+    <details><summary>Settings</summary>
+      <div class="ctl-grid">
+        <label>Aim for CPU temperature (°C)<input id="c-target" type="number" min="80" max="94"></label>
+        <label>Never go below (W)<input id="c-min" type="number" min="25" max="100"></label>
+        <label class="chk"><span><input id="c-learn" type="checkbox"> Learn each game's CPU power limit</span></label>
+        <label class="c-co chk"><span><input id="c-learnuv" type="checkbox"> Also learn an undervolt (2 steps at a time, only after clean sessions). <b>Off by default: it's the one setting that can crash a PC.</b></span></label>
+        <label class="c-co">Learned undervolt never goes beyond (0 to -25)<input id="c-maxuv" type="number" min="-25" max="0"></label>
+        <label class="chk"><span><input id="c-keep" type="checkbox"> Keep limits applied during the game (advanced: re-writes the power limit every 30 s; only if the limit doesn't stick)</span></label>
+        <label><span id="c-normal-label">Your normal limit (W, 0 = what the laptop has now)</span><input id="c-normal" type="number" min="0" max="120"></label>
+        <label class="c-co">Fixed undervolt for every game (0 = off; leave 0 to let it learn)<input id="c-co" type="number" min="-25" max="0"></label>
+        <label class="c-co">Undervolt to restore after a game (set this if you already run one in G-Helper)<input id="c-baseco" type="number" min="-40" max="0"></label>
+        <label class="c-temp">Default CPU temperature limit (°C, 0 = off)<input id="c-temp" type="number" min="0" max="95"></label>
+      </div><button id="csave">Save settings</button></details>
+    <div id="clog" style="margin-top:12px"></div>`;
+  $('#c-target').value = c.config.targetC; $('#c-min').value = c.config.minW; $('#c-normal').value = c.config.normalW;
+  $('#c-co').value = c.config.coOffset; $('#c-baseco').value = c.config.baselineCo; $('#c-temp').value = c.config.tempLimitC;
+  $('#c-learn').checked = c.config.learning; $('#c-learnuv').checked = c.config.learnUndervolt;
+  $('#c-maxuv').value = c.config.maxUndervolt; $('#c-keep').checked = c.config.keepLimits;
+  const form = () => ({ mode: c.mode, targetC: +$('#c-target').value, minW: +$('#c-min').value, normalW: +$('#c-normal').value,
+    coOffset: +$('#c-co').value, baselineCo: +$('#c-baseco').value, tempLimitC: +$('#c-temp').value,
+    learning: $('#c-learn').checked, learnUndervolt: $('#c-learnuv').checked, maxUndervolt: +$('#c-maxuv').value, keepLimits: $('#c-keep').checked,
+    learnMinSec: c.config.learnMinSec, stepDownW: c.config.stepDownW, reapplySec: c.config.reapplySec });
+  const post = async (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body == null ? '' : JSON.stringify(body) });
+  $('#ctest').onclick = async () => {
+    $('#cres').textContent = 'Testing…'; $('#ctest').disabled = true;
+    try { const r = await post('/api/control/selftest'); $('#cres').textContent = (r.ok ? '✔ ' : '✖ ') + r.message; } catch (e) { $('#cres').textContent = '✖ ' + e.message; }
+    onChange();
+  };
+  $('#crest').onclick = async () => { const r = await post('/api/control/restore'); $('#cres').textContent = r.message; onChange(); };
+  $('#csave').onclick = async () => {
+    const r = await post('/api/control', { ...form(), mode: host._mode });
+    $('#cres').textContent = r.ok ? 'Saved.' : '✖ ' + r.error; onChange();
+  };
+  $('#con').onclick = async () => {
+    if (host._mode === 'live') { const r = await post('/api/control', { ...form(), mode: 'off' }); $('#cres').textContent = r.ok ? 'Live control is off. Your normal limits are back.' : '✖ ' + r.error; return onChange(); }
+    if (!confirm('Turn on live control?\n\nWhen a game starts, G14 Pilot applies that game\'s settings once, then leaves your CPU alone until the game closes. Everything is put back when it closes, and the next session is tuned a small step from how this one went.\n\nIt uses the Ryzen driver (PawnIO) only for those few moments and never touches it while Valorant is running.\n\nIf G-Helper has "Apply Power Limits" ticked, untick it first, or it will overwrite the limit.')) return;
+    const r = await post('/api/control', { ...form(), mode: 'live' });
+    $('#cres').textContent = r.ok ? 'Live control is on.' : '✖ ' + r.error; onChange();
+  };
+}
+function ctlUpdate(host, c, running, onChange) {
+  if (!host._built) { host._built = true; ctlBuild(host, c, onChange); }
+  host._mode = c.mode;
+  const pill = $('#cpill', host); pill.textContent = PILL[c.effective] || c.effective; pill.className = 'pill ' + c.effective;
+  $('#cnotice', host).innerHTML = c.notice ? `<div class="notice">${esc(c.notice)}</div>` : '';
+  $('#cbackend', host).textContent = `Route: ${c.backend}${c.capable ? '' : ' (not usable)'} · running as administrator: ${c.elevated ? 'yes' : 'no'}${c.activeProfile ? ' · now applying: ' + c.activeProfile : ''}`;
+  host.querySelectorAll('.c-co').forEach(x => x.style.display = c.supportsCo ? '' : 'none');
+  host.querySelectorAll('.c-temp').forEach(x => x.style.display = c.supportsTemp ? '' : 'none');
+  $('#cmsg', host).textContent = c.message + (c.effective === 'live' && c.limitW > 0 ? ` Limit set for this game: ${c.limitW} W (normal ${c.capW} W).` : '');
+  $('#crest', host).disabled = !c.capable;
+  $('#ctest', host).disabled = !c.capable || running;
+  $('#ctest', host).title = running ? 'Run this from the desktop, before the game starts' : '';
+  const on = c.mode === 'live';
+  $('#con', host).textContent = on ? 'Turn off live control' : 'Turn on live control';
+  $('#con', host).className = on ? '' : 'primary';
+  $('#con', host).disabled = !c.capable || (!on && !c.verified);
+  $('#con', host).title = !c.capable ? 'Not available on this laptop' : (!on && !c.verified ? 'Run the self-test first' : '');
+  $('#c-normal-label', host).textContent = `Your normal limit (W, 0 = what the laptop has now${c.baselineSplW > 0 ? ': ' + c.baselineSplW + ' W' : ''})`;
+  const recent = c.recent.slice().reverse().slice(0, 8);
+  $('#clog', host).innerHTML = recent.length ? `<div class="muted" style="font-size:12px;margin-bottom:4px">RECENT</div>` + recent.map(a =>
+    `<div class="finding"><div class="when">${new Date(a.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>
+     <div class="kind ${esc(a.kind)}">${esc(a.kind)}</div><div class="msg">${['lowered', 'raised', 'restored'].includes(a.kind) && a.fromW > 0 && a.toW > 0 ? `${a.fromW} → ${a.toW} W. ` : ''}${esc(a.reason)}</div></div>`).join('') : '';
+}
+
+// ---------- dials ----------
+const ZC = { good: '#3ddbb0', warn: '#f5b335', bad: '#ff5d6c', idle: '#5aa2ff' };
+const ZTEXT = { good: 'Healthy', warn: 'Watch this', bad: 'Limited', idle: 'Idle / waiting' };
+const A0 = 150, SWEEP = 240, RAD = Math.PI / 180;
+const pol = (cx, cy, r, deg) => [cx + r * Math.cos(deg * RAD), cy + r * Math.sin(deg * RAD)];
+const arc = (cx, cy, r, a, b) => { const [x0, y0] = pol(cx, cy, r, a), [x1, y1] = pol(cx, cy, r, b); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 ${b - a > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; };
+const openInfo = new Set();
+
+function dialSvg(d) {
+  const cx = 130, cy = 118, r = 86;
+  const ang = v => A0 + SWEEP * Math.min(1, Math.max(0, (v - d.min) / (d.max - d.min)));
+  let svg = `<svg viewBox="0 0 260 190" role="img" aria-label="${esc(d.label)}">`;
+  svg += `<path d="${arc(cx, cy, r, A0, A0 + SWEEP)}" fill="none" stroke="#1b3463" stroke-width="15" stroke-linecap="round"/>`;
+  if (d.warnAt != null && d.badAt != null) {
+    const seg = (v0, v1, z) => v1 > v0 ? `<path d="${arc(cx, cy, r, ang(v0), ang(v1))}" fill="none" stroke="${ZC[z]}" stroke-opacity=".45" stroke-width="15"/>` : '';
+    svg += d.mode === 'high-bad'
+      ? seg(d.min, d.warnAt, 'good') + seg(d.warnAt, d.badAt, 'warn') + seg(d.badAt, d.max, 'bad')
+      : seg(d.min, d.badAt, 'bad') + seg(d.badAt, d.warnAt, 'warn') + seg(d.warnAt, d.max, 'good');
+  }
+  if (d.value != null) svg += `<path d="${arc(cx, cy, r, A0, Math.max(A0 + 1.5, ang(d.value)))}" fill="none" stroke="${ZC[d.zone]}" stroke-width="15" stroke-linecap="round"/>`;
+  const tick = (v, color, w, r0, r1) => {
+    if (v == null) return '';
+    const a = ang(v), [x0, y0] = pol(cx, cy, r0, a), [x1, y1] = pol(cx, cy, r1, a);
+    return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
+  };
+  svg += tick(d.normal, ZC.good, 3.5, r - 15, r + 14);
+  svg += tick(d.avg, '#f5b335', 3.5, r - 15, r + 11);
+  if (d.worst != null && d.worstZone !== 'good' && d.worstZone !== 'idle')
+    svg += tick(d.worst, d.worstZone === 'bad' ? ZC.bad : '#ff9f43', 5, r - 17, r + 16);
+  const big = d.value == null ? '–' : Math.round(d.value);
+  svg += `<text x="${cx}" y="${cy + 8}" text-anchor="middle" font-size="44" font-weight="700" fill="${d.value == null ? '#8ea6d1' : '#e8f0ff'}" style="font-variant-numeric:tabular-nums">${big}</text>`;
+  svg += `<text x="${cx}" y="${cy + 30}" text-anchor="middle" font-size="15" font-weight="600" fill="#8ea6d1">${esc(d.unit)}</text></svg>`;
+  return svg;
+}
+function dialHtml(d) {
+  const sev = d.info.some(i => i.severity === 'warning' || i.severity === 'critical') ? (d.zone === 'bad' ? 'bad' : 'warn') : 'info';
+  const badge = d.info.length ? `<button class="dbadge ${sev === 'info' ? '' : sev}" data-key="${d.key}" title="Why?">${sev === 'info' ? 'i' : '!'}</button>` : '';
+  const marks = [
+    d.normal != null ? `<span><i style="background:${ZC.good}"></i>${d.key.endsWith('Temp') ? 'start' : 'normal'} ${Math.round(d.normal)}</span>` : '',
+    d.avg != null ? `<span><i style="background:#f5b335"></i>avg ${Math.round(d.avg)}</span>` : '',
+    d.worst != null && d.worstZone !== 'good' && d.worstZone !== 'idle' ? `<span><i style="background:${d.worstZone === 'bad' ? ZC.bad : '#ff9f43'}"></i>${d.mode === 'high-bad' ? 'recent high' : 'recent low'} ${Math.round(d.worst)}</span>` : '',
+  ].join('');
+  const info = openInfo.has(d.key) && d.info.length ? `<div class="dinfo">${d.info.map(i => `<p>${esc(i.message)}</p>`).join('')}</div>` : '';
+  return `<div class="dial ${d.zone}">${badge}${dialSvg(d)}<div class="dlabel">${esc(d.label)}</div>
+    <div class="dstate ${d.zone}">${ZTEXT[d.zone]}</div><div class="marks">${marks}</div>${info}</div>`;
+}
+function suggestionsHtml(list) {
+  if (!list.length) return '';
+  return `<div class="section-title">What to try</div>` + list.map(x =>
+    `<div class="sugg ${x.severity}"><b>${esc(x.title)}</b><span>${esc(x.detail)}</span></div>`).join('');
+}
+function settingsTable(list) {
+  if (!list || !list.length) return '<div class="muted" style="padding:6px 0">The ASUS driver isn\'t available, so firmware settings can\'t be read.</div>';
+  return `<table class="kv"><tbody>${list.map(x => `<tr><td>${esc(x.name)}</td>
+    <td class="${x.supported ? '' : 'na'}">${x.supported ? x.raw : 'not supported on this model'}</td><td><code>${esc(x.id)}</code></td></tr>`).join('')}</tbody></table>`;
+}
+
+// ---------- cockpit ----------
+const TK = { info: 'info', act: 'act', warn: 'warn' };
+const SONOS_TEXT = { waiting: 'waiting for a game', watching: 'watching', acting: 'adjusting', warn: 'needs attention' };
+const FANNAME = { firmware: 'laptop\u2019s own curve', silent: 'Silent', normal: 'Normal', gaming: 'Gaming' };
+const GEARS = [['auto', 'AUTO'], ['silent', 'SILENT'], ['normal', 'NORMAL'], ['gaming', 'GAMING'], ['off', 'STOCK']];
+const gaugeState = {};   // key -> last zone, for the glow
+const idleHist = { cpu: [], gpu: [] };
+
+function bigGauge(d) {
+  const cx = 150, cy = 142, r = 108, w = 20;
+  const ang = v => A0 + SWEEP * Math.min(1, Math.max(0, (v - d.min) / (d.max - d.min)));
+  const col = ZC[d.zone] || ZC.idle;
+  let s = `<svg viewBox="0 0 300 236" role="img" aria-label="${esc(d.label)}"><defs>
+    <filter id="gl-${d.key}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="gg-${d.key}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}"/></linearGradient></defs>`;
+  // ticks
+  for (let i = 0; i <= 12; i++) {
+    const a = A0 + SWEEP * i / 12, [x0, y0] = pol(cx, cy, r + 17, a), [x1, y1] = pol(cx, cy, r + (i % 3 === 0 ? 27 : 22), a);
+    s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="#35568f" stroke-width="${i % 3 === 0 ? 2.5 : 1.5}" stroke-linecap="round"/>`;
+  }
+  s += `<path d="${arc(cx, cy, r, A0, A0 + SWEEP)}" fill="none" stroke="#14295a" stroke-width="${w}" stroke-linecap="round"/>`;
+  if (d.warnAt != null && d.badAt != null) {
+    const seg = (v0, v1, z) => v1 > v0 ? `<path d="${arc(cx, cy, r, ang(v0), ang(v1))}" fill="none" stroke="${ZC[z]}" stroke-opacity=".28" stroke-width="${w}"/>` : '';
+    s += d.mode === 'high-bad' ? seg(d.min, d.warnAt, 'good') + seg(d.warnAt, d.badAt, 'warn') + seg(d.badAt, d.max, 'bad')
+                              : seg(d.min, d.badAt, 'bad') + seg(d.badAt, d.warnAt, 'warn') + seg(d.warnAt, d.max, 'good');
+  }
+  if (d.value != null) s += `<path d="${arc(cx, cy, r, A0, Math.max(A0 + 1.5, ang(d.value)))}" fill="none" stroke="url(#gg-${d.key})" stroke-width="${w}" stroke-linecap="round" filter="url(#gl-${d.key})"/>`;
+  const tick = (v, color, sw, r0, r1) => {
+    if (v == null) return '';
+    const a = ang(v), [x0, y0] = pol(cx, cy, r0, a), [x1, y1] = pol(cx, cy, r1, a);
+    return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`;
+  };
+  s += tick(d.normal, ZC.good, 4, r - 17, r + 15) + tick(d.avg, '#f5b335', 4, r - 17, r + 12);
+  if (d.worst != null && d.worstZone !== 'good' && d.worstZone !== 'idle') s += tick(d.worst, d.worstZone === 'bad' ? ZC.bad : '#ff9f43', 5.5, r - 19, r + 18);
+  s += `<text x="${cx}" y="${cy - 44}" text-anchor="middle" font-size="11.5" font-weight="800" letter-spacing="1.6" fill="#7f9bd0">${esc(d.label.toUpperCase())}</text>`;
+  s += `<text x="${cx}" y="${cy + 28}" text-anchor="middle" font-size="76" font-weight="700" fill="${d.value == null ? '#6f86b3' : '#f2f7ff'}" style="font-variant-numeric:tabular-nums">${d.value == null ? '\u2013' : Math.round(d.value)}</text>`;
+  s += `<text x="${cx}" y="${cy + 56}" text-anchor="middle" font-size="18" font-weight="600" fill="#8ea6d1">${esc(d.unit)}</text></svg>`;
+  return s;
+}
+function gaugeBlock(d) {
+  const sev = d.info.some(i => i.severity === 'warning' || i.severity === 'critical') ? (d.zone === 'bad' ? 'bad' : 'warn') : 'info';
+  const badge = d.info.length ? `<button class="dbadge ${sev === 'info' ? '' : sev}" data-key="${d.key}" title="Why?">${sev === 'info' ? 'i' : '!'}</button>` : '';
+  const marks = [
+    d.normal != null ? `<span><i style="background:${ZC.good}"></i>${d.key.endsWith('Temp') ? 'start' : 'normal'} ${Math.round(d.normal)}</span>` : '',
+    d.avg != null ? `<span><i style="background:#f5b335"></i>avg ${Math.round(d.avg)}</span>` : '',
+    d.worst != null && d.worstZone !== 'good' && d.worstZone !== 'idle' ? `<span><i style="background:${d.worstZone === 'bad' ? ZC.bad : '#ff9f43'}"></i>${d.mode === 'high-bad' ? 'recent high' : 'recent low'} ${Math.round(d.worst)}</span>` : '',
+  ].join('');
+  const info = openInfo.has(d.key) && d.info.length ? `<div class="dinfo">${d.info.map(i => `<p>${esc(i.message)}</p>`).join('')}</div>` : '';
+  return `<div class="gwrap">${badge}${bigGauge(d)}<div class="gstate dstate ${d.zone}">${ZTEXT[d.zone]}</div><div class="gmarks">${marks}</div>${info}</div>`;
+}
+function miniDial(d) {
+  const sev = d.info.some(i => i.severity === 'warning' || i.severity === 'critical') ? (d.zone === 'bad' ? 'bad' : 'warn') : 'info';
+  const badge = d.info.length ? `<button class="dbadge ${sev === 'info' ? '' : sev}" data-key="${d.key}" title="Why?">${sev === 'info' ? 'i' : '!'}</button>` : '';
+  const info = openInfo.has(d.key) && d.info.length ? `<div class="dinfo">${d.info.map(i => `<p>${esc(i.message)}</p>`).join('')}</div>` : '';
+  return `<div class="mini ${d.zone}">${badge}${dialSvg(d)}<div class="dlabel">${esc(d.label)}</div><div class="dstate ${d.zone}">${ZTEXT[d.zone]}</div>${info}</div>`;
+}
+function idleDial(key, label, value, warn, bad) {
+  const zone = value == null ? 'idle' : value >= bad ? 'bad' : value >= warn ? 'warn' : 'good';
+  return { key, label, unit: '\u00B0C', value, min: 30, max: key === 'cpuTemp' ? 105 : 100, mode: 'high-bad', warnAt: warn, badAt: bad, zone, avg: null, normal: null, worst: null, worstZone: 'idle', info: [] };
+}
+function stat(k, v, unit, cls) { return `<div class="stat ${cls || ''}"><div class="k">${k}</div><div class="v">${v}${unit ? `<small>${unit}</small>` : ''}</div></div>`; }
+
+function sparkSvg(cpu, gpu) {
+  const W = 400, H = 74, lo = 30, hi = 100;
+  const line = (a, c, wd) => {
+    const v = a.filter(x => x != null); if (v.length < 2) return '';
+    const n = a.length, pts = a.map((y, i) => y == null ? null : [i / (n - 1) * (W - 12) + 4, H - 6 - (Math.min(hi, Math.max(lo, y)) - lo) / (hi - lo) * (H - 14)]).filter(Boolean);
+    const dpath = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ');
+    const e = pts[pts.length - 1];
+    return `<path d="${dpath}" fill="none" stroke="${c}" stroke-width="${wd}" stroke-linejoin="round" stroke-linecap="round" filter="url(#sg)"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="3.6" fill="${c}"/>`;
+  };
+  let grid = ''; for (const t of [50, 70, 90]) { const y = H - 6 - (t - lo) / (hi - lo) * (H - 14); grid += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#1b3463" stroke-dasharray="3 5"/>`; }
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><filter id="sg"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>${grid}${line(gpu, '#a5b4fc', 2)}${line(cpu, '#22d3ee', 2.6)}</svg>`;
+}
+
+function clockChip(c) {
+  if (!c || !c.enabled || !c.available || c.ignored) return '';
+  if (c.phase === 'holding') return stat('CPU clock held', c.capMhz, 'MHz', c.swing >= 600 ? 'warn' : 'good');
+  if (c.phase === 'blocked') return '';
+  if (c.phase !== 'watching') return '';
+  if (c.throttling) return stat('Clock', `held back \u2212${c.loss}%`, '', 'bad');
+  if (c.swing >= 600) return stat('Clock', `swinging ${c.swing}`, 'MHz', 'warn');
+  return stat('Clock', 'steady', '', 'good');
+}
+function clockPanel(host, c) {
+  if (!host._built) {
+    host._built = true;
+    host.innerHTML = `<h2>Clock steadiness <span class="pill" id="clkpill"></span></h2>
+      <p class="muted" style="margin:0 0 8px">A CPU that boosts to 3800 MHz, overheats, drops to 1800 and climbs again feels worse than one that holds 3000. Sonos watches each game; if it sees that pattern while the CPU is hot,
+      it remembers a steady clock the cooling can hold and caps the CPU there <b>once, when that game starts</b> (never mid-game). After each session it nudges the cap a little &mdash; down if the clock still swings,
+      up if it stayed steady and cool &mdash; until it finds the fastest steady speed. It uses Windows\u2019 own power-plan setting (no driver), puts everything back when the game closes, and stays out of Valorant.
+      Nothing to configure: just this switch.</p>
+      <label class="chk" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="clk-on"> Let Sonos hold a steady CPU clock in games that boost and fall</label>
+      <div id="clkmsg" class="muted" style="margin-bottom:8px"></div><div id="clktab"></div>
+      <div class="row-actions"><button class="ghost" id="clk-reset">Forget everything it learned about clocks</button></div>`;
+    $('#clk-on', host).onchange = async e => { await api('/api/clock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: e.target.checked }) }); };
+    $('#clk-reset', host).onclick = async () => { if (!confirm('Forget what Sonos learned about each game\u2019s clock (and any \u201cthis PC ignores the cap\u201d verdict)?')) return; await api('/api/clock/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) }); };
+  }
+  if (!c) { $('#clkpill', host).textContent = 'Unavailable'; $('#clkpill', host).className = 'pill unavailable'; return; }
+  const cb = $('#clk-on', host); if (document.activeElement !== cb) cb.checked = c.enabled;
+  const pill = $('#clkpill', host);
+  const state = !c.available ? 'unavailable' : c.ignored ? 'unavailable' : !c.enabled ? 'off' : c.phase === 'holding' ? 'live' : 'live';
+  pill.className = 'pill ' + state;
+  pill.textContent = !c.available ? 'Unavailable' : c.ignored ? 'Not supported here' : !c.enabled ? 'Off' : c.phase === 'holding' ? `Holding ${c.capMhz} MHz` : c.phase === 'watching' ? 'Watching' : 'Ready';
+  $('#clkmsg', host).textContent = !c.available ? (c.problem || 'Not available on this PC.') : c.ignored ? c.ignoredWhy + ' Reset below to try again.' :
+    c.phase === 'holding' ? `${c.game.replace(/_/g, ' ')}: CPU held at ${c.capMhz} MHz.` + (c.swing ? ` Clock swing so far ${c.swing} MHz.` : '') :
+    c.phase === 'watching' ? `Watching ${c.game.replace(/_/g, ' ')}. ` + (c.throttling ? `The clock is being held back (down ${c.loss}% from its best${c.dips ? ', ' + c.dips + ' sudden drops in 10 min' : ''}).` : c.swing >= 600 ? `The clock is swinging ${c.swing} MHz.` : 'The clock looks steady.') :
+    c.phase === 'blocked' ? 'Skipped for this game (hands-off profile or anti-cheat guard).' : 'Waiting for a game.';
+  const g = c.games || [];
+  $('#clktab', host).innerHTML = g.length ? `<div style="overflow-x:auto"><table class="ptable"><thead><tr><th>Game</th><th>Held at</th><th>Last clocks</th><th>CPU temp</th><th>What Sonos decided</th><th></th></tr></thead><tbody>${g.map(x =>
+    `<tr><td>${esc(x.game.replace(/_/g, ' '))}</td><td>${x.capMhz > 0 ? x.capMhz + ' MHz' : '<span class="muted">not capped</span>'}</td>
+     <td>${x.lastMedian ? x.lastMedian + ' MHz <span class="muted">(swing ' + x.lastSwing + ')</span>' : '<span class="muted">\u2013</span>'}</td><td>${x.lastTempP90 ? x.lastTempP90 + '\u00B0C' : '\u2013'}</td>
+     <td style="max-width:420px">${x.coolingLimited ? '<b style="color:var(--warn)">Cooling limited.</b> ' : ''}${esc(x.note)}</td>
+     <td><button class="ghost clk-del" data-g="${esc(x.game)}">Reset</button></td></tr>`).join('')}</tbody></table></div>`
+    : '<div class="muted">Nothing learned yet. Play a game for 10+ minutes and Sonos will note how steady its clocks were.</div>';
+  host.querySelectorAll('.clk-del').forEach(b => b.onclick = async () => { await api('/api/clock/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: b.dataset.g }) }); });
+}
+
+function vanguardPanel(host) {
+  host.innerHTML = `<h2>Valorant / Vanguard check</h2>
+    <p class="muted" style="margin:0 0 8px">While the Riot Client is open or Valorant is running, Sonos keeps its hands off the Ryzen kernel driver (and restores anything it had changed first), so it can\u2019t get in Vanguard\u2019s way.
+    If Valorant says <i>\u201cyour game requires a system restart\u201d</i>, press the button: it reads (without changing anything) whether Vanguard\u2019s own driver is running.</p>
+    <div class="row-actions"><button id="vg-go">Check Vanguard now</button></div><div id="vg-out" style="margin-top:10px"></div>`;
+  const run = async () => {
+    $('#vg-out', host).textContent = 'Checking\u2026';
+    try {
+      const r = await api('/api/vanguard');
+      $('#vg-out', host).innerHTML = `<div class="notice" style="margin-bottom:8px"><b>${esc(r.verdict)}</b></div>
+        <div class="muted" style="font-size:13px;margin-bottom:6px">Vanguard driver (vgk): <b>${esc(r.vgk)}</b> \u00B7 Vanguard service (vgc): <b>${esc(r.vgc)}</b> \u00B7 PawnIO driver: <b>${esc(r.pawnIo)}</b> \u00B7 Riot Client open: <b>${r.riotClientOpen ? 'yes' : 'no'}</b> \u00B7 Valorant running: <b>${r.valorantRunning ? 'yes' : 'no'}</b></div>
+        <ul style="margin:0;padding-left:18px">${(r.advice || []).map(a => `<li style="margin:4px 0">${esc(a)}</li>`).join('')}</ul>`;
+    } catch (e) { $('#vg-out', host).textContent = 'Couldn\u2019t check: ' + e.message; }
+  };
+  $('#vg-go', host).onclick = run;
+}
+
+function thinkHtml(d) {
+  const list = (d.thoughts || []).slice().reverse().slice(0, 6);
+  const st = d.sonosState || 'waiting';
+  const idleLine = d.running ? 'Watching the game and the temperatures.' : 'Waiting for a game. When one starts I\u2019ll load what I\u2019ve learned about it.';
+  const rows = list.length ? list : [{ time: '', kind: 'info', text: idleLine }];
+  return `<div class="think ${st}"><div class="th"><i></i>Sonos<span class="state">${SONOS_TEXT[st]}</span></div>
+    <div class="tl">${rows.map(t => `<div class="t ${TK[t.kind] || 'info'}"><div class="w">${esc(t.time)}</div><div class="m">${esc(t.text)}</div></div>`).join('')}</div></div>`;
+}
+function gearsHtml(f) {
+  if (!f) return '';
+  const now = f.applied;
+  return `<div class="gears" id="gears">${GEARS.map(([m, t]) => {
+    const sel = f.mode === m, isNow = m === 'off' ? false : (m === now || (f.mode === 'auto' && false));
+    return `<button data-m="${m}" class="${sel ? 'sel' : ''} ${m !== 'auto' && m !== 'off' && m === now ? 'now' : ''}" title="${m === 'off' ? 'Leave the laptop\u2019s own fan curve alone' : m === 'auto' ? 'Gaming during games, Silent late at night, Normal otherwise' : t + ' curve'}">${t}</button>`;
+  }).join('')}</div>
+  <div class="gears-cap">${f.available ? (f.mode === 'off' ? 'Fan control is off: the laptop uses its own curve.' : `Fans: <b>${FANNAME[f.applied] || f.applied}</b> \u2014 ${esc(f.why)}`) : 'Fan control isn\u2019t available (ASUS driver not found).'}</div>`;
+}
+
+async function liveView(token) {
+  app.innerHTML = `<div id="insights"></div>
+    <div class="cockpit" id="cockpit"><div id="gl"></div><div class="mid" id="mid"></div><div id="gr"></div></div>
+    <div class="legend-note"><span><i style="background:${ZC.good}"></i>green mark: start (temps) / best sustained (clocks)</span>
+      <span><i style="background:#f5b335"></i>yellow mark: session average</span>
+      <span><i style="background:${ZC.bad}"></i>red mark: recent worst, only shown when it was bad</span></div>
+    <div class="row4" id="row4"></div>
+    <div id="banner"></div>
+    <div id="sugg"></div>
+    <div class="section-title">Charts</div>
+    <div id="charts"></div>
+    <div class="panel"><h2>This session</h2><div id="finds"></div></div>
+    <div class="panel" id="actspanel" style="display:none"><h2>What G14 Pilot did</h2><div id="acts"></div></div>
+    <details class="panel" id="hw"><summary>Hardware settings (read-only)</summary><div id="hwbody" style="margin-top:10px"></div></details>
+    <details class="panel"><summary>Sensor status</summary><pre id="sensors"></pre></details>`;
+  const charts = mountCharts($('#charts'));
+  $('#hw').addEventListener('toggle', async e => {
+    if (e.target.open) $('#hwbody').innerHTML = settingsTable(await api('/api/settings').catch(() => []));
+  });
+
+  async function tick() {
+    if (token !== view) return;
+    let d;
+    try { d = await api('/api/live?window=300'); }
+    catch { $('#banner').innerHTML = banner('idle', '\u26A0', 'Lost connection', 'G14 Pilot may have been stopped. Start it from the Start menu.'); return; }
+    if (token !== view) return;
+    setChip(d);
+    $('#sensors').textContent = d.sensors;
+    const f = d.fans, sc = d.control, s = d.series, n = s.t.length - 1, last = k => (s[k] || [])[n];
+
+    // ----- insights (heat soak etc.) -----
+    $('#insights').innerHTML = (d.insights || []).map(i => `<div class="insight ${i.severity === 'info' ? 'info' : ''}"><div class="ic">${i.kind === 'soak' ? '\uD83D\uDD25' : i.kind === 'fan' ? '\uD83C\uDF00' : '\uD83E\uDDF9'}</div>
+      <div><b>${esc(i.title)}</b><p>${esc(i.detail)}</p></div></div>`).join('');
+
+    // ----- gauges -----
+    let cpuT, gpuT;
+    if (d.running) {
+      cpuT = d.dials.find(x => x.key === 'cpuTemp'); gpuT = d.dials.find(x => x.key === 'gpuTemp');
+    } else {
+      const i = d.idle || {};
+      cpuT = idleDial('cpuTemp', 'CPU temperature', i.cpuTemp > 0 ? i.cpuTemp : null, 88, 93);
+      gpuT = idleDial('gpuTemp', 'GPU temperature', i.gpuTemp > 0 ? i.gpuTemp : null, 80, 86);
+      idleHist.cpu.push(cpuT.value); idleHist.gpu.push(gpuT.value);
+      if (idleHist.cpu.length > 150) { idleHist.cpu.shift(); idleHist.gpu.shift(); }
+    }
+    const cpuClock = d.dials.find(x => x.key === 'cpuClock'), gpuClock = d.dials.find(x => x.key === 'gpuClock');
+    const cpuRpm = d.running ? last('cpuFan') : d.idle?.cpuRpm, gpuRpm = d.running ? last('gpuFan') : d.idle?.gpuRpm;
+    $('#gl').innerHTML = gaugeBlock(cpuT) + `<div class="chips">${[
+      stat('CPU clock', d.running && last('cpuClock') ? num(last('cpuClock')) : '\u2013', 'MHz', cpuClock && cpuClock.zone !== 'idle' ? cpuClock.zone : ''),
+      stat('CPU load', d.running ? num(last('cpuUtil')) : '\u2013', '%'),
+      stat('CPU limit', sc.effective === 'live' && sc.limitW > 0 ? sc.limitW : 'normal', sc.effective === 'live' && sc.limitW > 0 ? 'W' : '', sc.effective === 'live' && sc.limitW > 0 && sc.limitW < sc.capW ? 'warn' : '')].join('')}</div>`;
+    $('#gr').innerHTML = gaugeBlock(gpuT) + `<div class="chips">${[
+      stat('GPU clock', d.running && last('gpuClock') ? num(last('gpuClock')) : '\u2013', 'MHz', gpuClock && gpuClock.zone !== 'idle' ? gpuClock.zone : ''),
+      stat('GPU load', d.running ? num(last('gpuUtil')) : '\u2013', '%'),
+      stat('GPU power', d.running && last('gpuPower') != null ? num(last('gpuPower')) : '\u2013', 'W')].join('')}</div>`;
+
+    // ----- centre -----
+    const cpuS = d.running ? s.cpuTemp : idleHist.cpu, gpuS = d.running ? s.gpuTemp : idleHist.gpu;
+    const mids = [];
+    if (d.running) mids.push(stat('Game', esc(nice(d.game)), '')); mids.push(...(d.running ? [stat('Time', dur(d.elapsedSec), '')] : []));
+    if (sc.effective === 'live' && sc.limitW > 0) mids.push(stat('CPU limit', sc.limitW, 'W', sc.limitW < sc.capW ? 'warn' : ''));
+    { const cc = clockChip(d.clock); if (cc) mids.push(cc); }
+    if (d.running && d.active.length) mids.push(stat('Status', `${d.active.length} issue${d.active.length > 1 ? 's' : ''}`, '', 'bad'));
+    $('#mid').innerHTML = thinkHtml(d) +
+      `<div class="route">${sparkSvg(cpuS, gpuS)}<div class="cap"><span style="color:#22d3ee">\u25CF CPU</span><span>last ${d.running ? '5 min' : 'few minutes'}</span><span style="color:#a5b4fc">\u25CF GPU</span></div></div>` +
+      gearsHtml(f) + (mids.length ? `<div class="midchips">${mids.join('')}</div>` : '') +
+      (d.running ? `<div style="text-align:center"><button id="stop" class="ghost">Stop monitoring</button></div>` : `<div class="row-actions" style="justify-content:center;margin:0"><button class="primary" id="mon">Monitor now</button><button id="demo" class="ghost">Create demo sessions</button></div>`);
+    if ($('#stop')) $('#stop').onclick = async () => { await api('/api/monitor/stop', { method: 'POST' }); setTimeout(tick, 400); };
+    if ($('#mon')) $('#mon').onclick = async () => { await api('/api/monitor/start?label=Manual', { method: 'POST' }); setTimeout(tick, 400); };
+    if ($('#demo')) $('#demo').onclick = async () => { const r = await api('/api/demo', { method: 'POST' }); location.hash = '#/session/' + r.id; };
+    app.querySelectorAll('#gears button').forEach(b => b.onclick = async () => { await api('/api/fans/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: b.dataset.m }) }); tick(); });
+    app.querySelectorAll('.dbadge').forEach(b => b.onclick = () => { const k = b.dataset.key; openInfo.has(k) ? openInfo.delete(k) : openInfo.add(k); tick(); });
+
+    // ----- second row: clock dials + fans -----
+    const fanTile = (name, rpm, pct) => `<div class="mini"><div class="fanbig">${rpm > 0 ? Math.round(rpm) : '\u2013'}<small> RPM</small></div>
+      <div class="dlabel">${name}</div><div class="fanbar"><i style="width:${pct >= 0 ? pct : (rpm > 0 ? Math.min(100, rpm / 60) : 0)}%"></i></div>
+      <div class="muted" style="font-size:12px">${pct >= 0 ? 'curve asks for ' + pct + '%' : (rpm > 0 ? 'laptop\u2019s own curve' : 'stopped / not reported')}</div></div>`;
+    $('#row4').innerHTML = (d.running && cpuClock ? miniDial(cpuClock) + miniDial(gpuClock) : '') + fanTile('CPU fan', cpuRpm, f ? f.cpuPct : -1) + fanTile('GPU fan', gpuRpm, f ? f.gpuPct : -1);
+
+    // ----- the rest -----
+    if (!d.running) {
+      $('#banner').innerHTML = '';
+      $('#sugg').innerHTML = ''; $('#actspanel').style.display = 'none';
+      $('#finds').innerHTML = '<div class="empty">Start a session to see findings here.</div>';
+      charts.forEach(c => c.set(null));
+      return;
+    }
+    $('#banner').innerHTML = d.active.length
+      ? banner('warn', '\uD83D\uDD25', `Performance limited (${d.active.length} issue${d.active.length > 1 ? 's' : ''})`, `<ul>${d.active.map(a => `<li>${esc(a.message)}</li>`).join('')}</ul>`)
+      : banner('ok', '\u2714', `Running fine: ${esc(nice(d.game))}`, `No throttling detected. Session running for ${dur(d.elapsedSec)}. GPU flags: ${esc(flagText(last('gpuThrottle') || 0))}.`);
+    $('#actspanel').style.display = d.actions.length ? '' : 'none';
+    $('#acts').innerHTML = actionsHtml(d.actions.slice().reverse());
+    $('#sugg').innerHTML = suggestionsHtml(d.suggestions.filter(x => x.severity !== 'ok'));
+    $('#finds').innerHTML = findingsHtml(d.findings.slice().reverse());
+    charts.forEach(c => c.set(s, d.findings));
+  }
+  await tick();
+  timer = setInterval(tick, 1000);
+}
+const banner = (cls, icon, title, sub) => `<div class="banner ${cls}"><div class="icon">${icon}</div><div><div class="title">${title}</div><div class="sub">${sub}</div></div></div>`;
+function setChip(d) {
+  $('#dot') && $('#dot').classList.toggle('live', d.running);
+  const c = $('#schip'); if (!c) return;
+  const st = d.sonosState || 'waiting';
+  c.className = 'sonos-chip ' + st;
+  c.querySelector('span').textContent = 'Sonos \u00B7 ' + SONOS_TEXT[st];
+}
+
+async function sessionsView(token) {
+  app.innerHTML = '<div class="empty">Loading…</div>';
+  const d = await api('/api/sessions');
+  if (token !== view) return;
+  if (!d.sessions.length) {
+    app.innerHTML = `<div class="panel empty">No sessions yet. They appear automatically when a game starts.<br><br>
+      <button id="demo" class="primary">Create a demo session</button></div>`;
+    $('#demo').onclick = async () => { const r = await api('/api/demo', { method: 'POST' }); location.hash = '#/session/' + r.id; };
+    return;
+  }
+  app.innerHTML = `<h2>Sessions</h2><div class="panel" style="padding:6px 8px"><table>
+    <thead><tr><th>When</th><th>Game</th><th>Length</th><th>CPU max</th><th>GPU max</th><th>Issues</th><th>Note</th></tr></thead>
+    <tbody>${d.sessions.map(s => `<tr class="row" data-id="${s.id}">
+      <td>${when(s.start)}</td>
+      <td>${esc(s.game)} ${s.id === d.active ? '<span class="badge live">live</span>' : ''}</td>
+      <td>${dur(s.durationSec)}</td>
+      <td class="${tempClass(s.cpuMaxC, 88, 93)}">${s.cpuMaxC > 0 ? s.cpuMaxC + '°C' : '–'}</td>
+      <td class="${tempClass(s.gpuMaxC, 82, 86)}">${s.gpuMaxC > 0 ? s.gpuMaxC + '°C' : '–'}</td>
+      <td>${s.findings ? `<span class="badge warn">${s.findings}</span>` : '<span class="badge">0</span>'}</td>
+      <td class="muted">${s.note ? esc(s.note) : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  app.querySelectorAll('tr.row').forEach(r => r.onclick = () => location.hash = '#/session/' + r.dataset.id);
+}
+
+async function sessionView(token, id) {
+  app.innerHTML = '<div class="empty">Loading…</div>';
+  let d;
+  try { d = await api('/api/session/' + encodeURIComponent(id)); }
+  catch { app.innerHTML = '<div class="panel empty">That session no longer exists. <a href="#/sessions" style="color:var(--blue)">Back to sessions</a></div>'; return; }
+  if (token !== view) return;
+  const m = d.meta;
+  app.innerHTML = `<div class="row-actions"><button id="back" class="ghost">← Sessions</button>
+      <h2 style="margin:0">${esc(m.game)}</h2><span class="muted">${when(m.start)} · ${dur(m.durationSec)}</span>
+      <span class="spacer"></span><button id="del" class="danger ghost">Delete</button></div>
+    <div class="panel" style="margin-top:0"><textarea id="note" rows="2" placeholder="Add a note, e.g. 'SPL 50W, fan curve v2' to compare sessions later"></textarea></div>
+    <div class="panel"><h2>Summary</h2><pre class="summary">${esc(d.summary)}</pre></div>
+    ${suggestionsHtml(d.suggestions)}
+    <div class="section-title">Charts</div>
+    <div id="charts"></div>
+    <div class="panel"><h2>What happened</h2>${findingsHtml(d.findings)}</div>
+    ${d.actions && d.actions.length ? `<div class="panel"><h2>What G14 Pilot did</h2>${actionsHtml(d.actions)}</div>` : ''}
+    <details class="panel"><summary>Hardware settings when this session started</summary><div style="margin-top:10px">${d.settings ? settingsTable(d.settings) : '<div class="muted">Not recorded for this session.</div>'}</div></details>`;
+  $('#note').value = m.note || '';
+  $('#note').onblur = () => api(`/api/session/${encodeURIComponent(id)}/note`, { method: 'POST', body: $('#note').value });
+  $('#back').onclick = () => location.hash = '#/sessions';
+  $('#del').onclick = async () => {
+    if (!confirm('Delete this session and its log files?')) return;
+    try { await api('/api/session/' + encodeURIComponent(id), { method: 'DELETE' }); location.hash = '#/sessions'; }
+    catch (e) { alert(e.message); }
+  };
+  mountCharts($('#charts')).forEach(c => c.set(d.series, d.findings));
+}
+
+
+// ---------- profiles ----------
+async function profilesView(token) {
+  app.innerHTML = '<div class="empty">Loading…</div>';
+  const d = await api('/api/profiles');
+  if (token !== view) return;
+  const def = d.defaults;
+  const L = await api('/api/learned');
+  if (token !== view) return;
+  const played = new Set(L.map(x => x.game));
+  const sel = (cls, opts, cur) => `<select class="${cls}">${opts.map(([v, t]) => `<option value="${v}" ${String(cur ?? '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const num = (cls, v, ph) => `<input class="${cls}" type="number" value="${v ?? ''}" placeholder="${ph}">`;
+  const rowHtml = g => {
+    const p = g.profile || {};
+    return `<tr data-label="${esc(g.label)}">
+      <td><b>${esc(nice(g.label))}</b><div class="muted" style="font-size:12px">${esc(g.processes.join(', '))}</div>
+        <div style="font-size:12px;margin-top:3px"><span class="chip" title="How this game loads the laptop (${esc(g.effective.kindSource)})">${KIND[g.effective.kind] || g.effective.kind} · ${esc(g.effective.kindSource)}</span>
+          ${g.effective.startW > 0 ? `<span class="chip" title="First-session CPU limit, then learned">first session: ${g.effective.startW} W</span>` : ''}</div>
+        ${g.catalogNote ? `<div class="muted" style="font-size:11.5px">${esc(g.catalogNote)}</div>` : ''}</td>
+      <td>${sel('f-kind', [['', 'automatic'], ['cpu', 'CPU-bound'], ['balanced', 'balanced'], ['gpu', 'GPU-bound']], p.kind)}</td>
+      <td>${sel('f-governor', [['', 'default (learn)'], ['true', 'learn'], ['false', 'leave alone']], p.governor)}</td>
+      <td>${num('f-targetC', p.targetC, g.effective.targetC)}</td>
+      <td>${num('f-minW', p.minW, def.minW)}</td>
+      <td>${num('f-normalW', p.normalW, def.normalW || 'auto')}</td>
+      ${d.supportsCo ? `<td>${num('f-coOffset', p.coOffset, def.coOffset)}</td>` : ''}
+      ${d.supportsTemp ? `<td>${num('f-tempLimitC', p.tempLimitC, def.tempLimitC || 'off')}</td>` : ''}
+      <td>${sel('f-allowKernel', [['', g.effective.allowKernel ? 'default (allow)' : 'default (never)'], ['true', 'allow'], ['false', 'never']], p.allowKernel)}</td>
+      <td>${sel('f-optimiser', [['', 'default'], ['true', 'on'], ['false', 'off']], p.optimiser)}</td>
+      <td style="white-space:nowrap"><button class="primary save">Save</button> <button class="ghost reset">Reset</button> <span class="muted saved"></span></td></tr>`;
+  };
+  const mine = d.games.filter(g => g.profile || played.has(g.label) || !g.inCatalog);
+  const starter = d.games.filter(g => !mine.includes(g));
+
+  const THEAD = `<thead><tr><th>Game</th><th>Type</th><th>CPU power limit</th><th>Aim for °C</th><th>Lowest W</th><th>Normal W</th>
+        ${d.supportsCo ? '<th>Fixed undervolt (blank = learn)</th>' : ''}${d.supportsTemp ? '<th>CPU temp limit °C</th>' : ''}<th>Kernel driver</th><th>Optimiser</th><th></th></tr></thead>`;
+  app.innerHTML = `<h2>Game profiles</h2>
+    <p class="muted" style="margin-top:-4px">Settings applied automatically when a game starts and put back when it closes. Leave a box empty to use the default
+      (shown in grey). Profiles only act while <a href="#/live" style="color:var(--blue)">live control</a> is on (currently <b>${esc(d.effective)}</b>).</p>
+    <div class="panel" style="padding:6px 8px;overflow-x:auto">${mine.length ? `<table class="ptable">${THEAD}<tbody>${mine.map(rowHtml).join('')}</tbody></table>`
+      : '<div class="muted" style="padding:10px">Games you play or customise appear here. About 30 popular games are already recognised: see the starter list below.</div>'}</div>
+    <details class="panel" style="padding:6px 8px"><summary>Starter list: ${starter.length} popular games not played yet (recognised automatically)</summary>
+      <div style="overflow-x:auto;margin-top:8px"><table class="ptable">${THEAD}<tbody>${starter.map(rowHtml).join('')}</tbody></table></div></details>
+    <div class="panel"><h2>What it has learned</h2><div id="learned" class="muted">Loading…</div></div>
+    <div class="panel"><h2>Add a game</h2>
+      <p class="muted" style="margin:0 0 8px">Popular games are already recognised (see the list above). For anything else, pick its .exe or choose it from what's running now.
+        It gets a starter profile straight away and is tuned from its own sessions.</p>
+      <div class="row-actions">
+        <button id="g-pick">Choose the game's .exe…</button>
+        <input type="file" id="g-file" accept=".exe" style="display:none">
+        <select id="g-run" style="max-width:320px"><option value="">…or pick a running program</option></select>
+        <button class="ghost" id="g-refresh" title="Refresh the running list">↻</button>
+      </div>
+      <div class="add-game" style="margin-top:10px">
+        <label>Process name (the .exe name without .exe)<br><input id="g-proc" placeholder="cs2"></label>
+        <label>Name for it (optional)<br><input id="g-label" placeholder="automatic"></label>
+        <button class="primary" id="g-add">Add</button><span id="g-res" class="muted"></span></div></div>
+    <div class="panel muted" style="font-size:13px"><b>CPU power limit: learn</b> means each session that ran hotter than the target lowers the next session's limit by a few watts (and a very cool one gives some back). It is applied once when the game starts, never during it.
+      <b>Undervolt</b> lowers CPU voltage (Curve Optimizer); too much can crash the game or the PC, so by default it is never set unless you type a fixed value, or turn on undervolt learning in the settings (2 steps at a time, only after clean sessions, capped; a PC restart during a session resets it and lowers the cap for that game); it resets on reboot. <b>CPU temp limit</b> makes the CPU
+      slow itself down smoothly at that temperature. <b>Kernel driver &quot;never&quot;</b> keeps this game completely clear of the driver (Valorant is set that way by default).</div>`;
+
+  const lh = $('#learned');
+  lh.innerHTML = L.length ? `<table class="ptable"><thead><tr><th>Game</th><th>Seen as</th><th>Load (avg)</th><th>Temps (typical)</th><th>Starts with CPU limit</th><th>Undervolt</th><th>Sessions</th><th>Status</th><th>Last result</th><th></th></tr></thead><tbody>${L.map(g => {
+    const st = g.disabled ? '<span style="color:var(--bad)">Off: PC restarted twice</span>' : g.safeMode ? '<span style="color:var(--warn)">Safe mode (limit only)</span>'
+      : g.crashes ? '<span style="color:var(--warn)">Restarted ' + g.crashes + '×, capped</span>' : '<span style="color:var(--ok)">OK</span>';
+    return `<tr data-game="${esc(g.game)}"><td><b>${esc(nice(g.game))}</b></td><td>${g.observedKind ? KIND[g.observedKind] : '<span class="muted">not enough data</span>'}</td>
+      <td>${g.observedKind ? `CPU ${g.avgCpuUtil}% · GPU ${g.avgGpuUtil}%` : ''}</td><td>${g.observedKind ? `CPU ${g.p90CpuC}°C · GPU ${g.p90GpuC}°C` : ''}</td>
+      <td>${g.splW > 0 ? g.splW + ' W' : 'normal'}</td>
+      <td>${g.co < 0 ? g.co : 'none'}${g.coCeiling != null ? ' <span class="muted">(never beyond ' + g.coCeiling + ')</span>' : ''}</td>
+      <td>${g.goodSessions} used / ${g.sessions}</td><td>${st}</td><td class="muted" style="max-width:340px;font-size:12px">${esc(g.note || '')}</td>
+      <td><button class="ghost lreset">Forget</button></td></tr>`;
+  }).join('')}</tbody></table>` : 'Nothing yet. Play a game with live control on; after each session of 8+ minutes it learns a little.';
+  lh.querySelectorAll('.lreset').forEach(b => b.onclick = async () => {
+    await api('/api/learned/' + encodeURIComponent(b.closest('tr').dataset.game), { method: 'DELETE' }); profilesView(token);
+  });
+
+  app.querySelectorAll('tbody tr[data-label]').forEach(tr => {
+    const label = tr.dataset.label, val = c => tr.querySelector(c)?.value ?? '';
+    const n = c => { const v = val(c); return v === '' ? undefined : +v; };
+    const b = c => { const v = val(c); return v === '' ? undefined : v === 'true'; };
+    tr.querySelector('.save').onclick = async () => {
+      const body = { governor: b('.f-governor'), targetC: n('.f-targetC'), minW: n('.f-minW'), normalW: n('.f-normalW'),
+        coOffset: n('.f-coOffset'), tempLimitC: n('.f-tempLimitC'), allowKernel: b('.f-allowKernel'),
+        kind: val('.f-kind') || undefined, optimiser: b('.f-optimiser') };
+      await api('/api/profiles/' + encodeURIComponent(label), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      tr.querySelector('.saved').textContent = 'Saved ✔';
+    };
+    tr.querySelector('.reset').onclick = async () => { await api('/api/profiles/' + encodeURIComponent(label), { method: 'DELETE' }); profilesView(token); };
+  });
+  const fillRunning = async () => {
+    let list = []; try { list = await api('/api/processes'); } catch {}
+    $('#g-run').innerHTML = '<option value="">…or pick a running program</option>' + list.map(x =>
+      `<option value="${esc(x.process)}" data-label="${esc(x.known || '')}">${esc(x.process)}${x.known ? ' (' + esc(x.known) + ')' : ''} – ${esc(x.title.slice(0, 40))}</option>`).join('');
+  };
+  fillRunning();
+  $('#g-refresh').onclick = fillRunning;
+  $('#g-run').onchange = e => { const o = e.target.selectedOptions[0]; if (o && o.value) { $('#g-proc').value = o.value; $('#g-label').value = o.dataset.label || ''; } };
+  $('#g-pick').onclick = () => $('#g-file').click();
+  $('#g-file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    $('#g-proc').value = f.name.replace(/\.exe$/i, ''); $('#g-label').value = '';
+    $('#g-res').textContent = `Picked ${f.name}. Press Add.`;
+  };
+  $('#g-add').onclick = async () => {
+    const r = await api('/api/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ process: $('#g-proc').value, label: $('#g-label').value }) });
+    if (r.ok) profilesView(token); else $('#g-res').textContent = '✖ ' + r.error;
+  };
+}
+
+
+async function sonosView(token) {
+  app.innerHTML = `<h2>Sonos System</h2>
+    <p class="muted" style="margin-top:-4px">The active side of G14 Pilot. It tunes each game's CPU settings once at launch (learning from every session) and tidies up the background while you play.
+      Everything it changes is put back when the game closes.</p>
+    <div class="panel" id="thinkp"><h2>What Sonos is thinking</h2><div id="thinkbox"></div></div>
+    <div class="panel" id="fanlink" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"></div>
+    <div class="panel" id="clockp"></div>
+    <div class="panel" id="vgp"></div>
+    <div class="panel" id="ctl"></div>
+    <div class="panel" id="opt"><div class="empty">Loading…</div></div>`;
+  let optBuilt = false;
+  vanguardPanel($('#vgp'));
+  async function tick() {
+    if (token !== view) return;
+    let d;
+    try { d = await api('/api/live?window=5'); } catch { return; }
+    if (token !== view) return;
+    setChip(d);
+    $('#thinkbox').innerHTML = thinkHtml(d);
+    const f = d.fans;
+    $('#fanlink').innerHTML = `<b>Fans</b><span class="pill ${!f || !f.available ? 'unavailable' : f.mode === 'off' ? 'off' : 'live'}">${!f || !f.available ? 'Unavailable' : f.mode === 'off' ? 'Off' : 'On'}</span>
+      <span class="muted" style="flex:1;min-width:200px">${f && f.available ? (f.mode === 'off' ? 'Using the laptop\u2019s own fan curve.' : `Mode ${esc(f.mode)} \u00B7 now ${esc(FANNAME[f.applied] || f.applied)} \u2014 ${esc(f.why)}`) : 'ASUS driver not found.'}</span>
+      <a href="#/fans" style="color:var(--blue)">Open Fans \u2192</a>`;
+    clockPanel($('#clockp'), d.clock);
+    ctlUpdate($('#ctl'), d.control, d.running, () => setTimeout(tick, 300));
+    const o = await api('/api/optimiser');
+    if (token !== view) return;
+    if (!optBuilt) { optBuilt = true; optBuild($('#opt'), o); }
+    optStatus($('#opt'), o);
+  }
+  await tick();
+  timer = setInterval(tick, 3000);
+}
+
+function optBuild(host, o) {
+  const c = o.config;
+  host.innerHTML = `<h2>Optimiser <span class="pill" id="opill"></span></h2>
+    <p class="muted" style="margin:0 0 6px">While a game runs, Sonos can give it more of the CPU by lowering the priority of background apps that don't need to be fast (OneDrive syncing, updaters, Teams and similar).
+      Nothing is closed, paused or stopped, no driver is used, and <b>Spotify, Discord, Bluetooth, audio, antivirus and anti-cheat are never touched</b>.
+      Honest expectation: a few percent and smoother 1% lows when something is busy in the background, nothing dramatic. <b>Off by default.</b></p>
+    <div id="ostate" class="muted" style="margin-bottom:8px"></div>
+    <div class="ctl-grid">
+      <label class="chk"><span><input id="o-bg" type="checkbox"> Lower background apps while a game runs</span></label>
+      <label>How hard<select id="o-lvl"><option value="belownormal">Gentle (below normal)</option><option value="idle">Strong (idle: only gets CPU the game doesn't want)</option></select></label>
+      <label class="chk"><span><input id="o-game" type="checkbox"> Raise the game's own priority to High (skipped for games set to "never touch the driver")</span></label>
+      <label class="chk"><span><input id="o-toast" type="checkbox"> Mute notification pop-ups while a game runs</span></label>
+    </div>
+    <div class="row-actions"><button id="o-on" class="primary"></button><button id="o-save">Save</button><span id="o-res" class="muted"></span></div>
+
+    <h3 style="margin:18px 0 6px;font-size:14px">Apps lowered during games</h3>
+    <div id="o-list" class="muted" style="font-size:13px"></div>
+    <div class="row-actions" style="margin-top:8px"><button id="o-scan">Find what's busy right now</button><span id="o-scanres" class="muted"></span></div>
+    <div id="o-scantable"></div>
+
+    <h3 style="margin:18px 0 6px;font-size:14px">One-time tweak</h3>
+    <div class="row-actions"><span id="o-gb" class="muted" style="flex:1;min-width:240px"></span><button id="o-gbbtn"></button></div>`;
+
+  $('#o-bg').checked = c.lowerBackground; $('#o-lvl').value = c.backgroundLevel;
+  $('#o-game').checked = c.raiseGamePriority; $('#o-toast').checked = c.silenceNotifications;
+  const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body == null ? '' : JSON.stringify(body) });
+  const form = on => ({ enabled: on, lowerBackground: $('#o-bg').checked, backgroundLevel: $('#o-lvl').value, raiseGamePriority: $('#o-game').checked,
+    silenceNotifications: $('#o-toast').checked, extraBackground: host._extra || [] });
+  host._extra = [...c.extraBackground];
+  host._enabled = c.enabled;
+  $('#o-save').onclick = async () => { const r = await post('/api/optimiser', form(host._enabled)); $('#o-res').textContent = r.ok ? 'Saved.' : '✖ ' + (r.error || 'failed'); };
+  $('#o-on').onclick = async () => {
+    const r = await post('/api/optimiser', form(!host._enabled));
+    $('#o-res').textContent = r.ok ? (host._enabled ? 'Optimiser is off.' : 'Optimiser is on. It starts with your next game.') : '✖ ' + (r.error || 'failed');
+  };
+  $('#o-gbbtn').onclick = async () => {
+    const r = await post('/api/optimiser/gamebar?off=' + (host._gbOff ? '0' : '1'));
+    $('#o-res').textContent = r.message || '';
+  };
+  $('#o-scan').onclick = async () => {
+    $('#o-scanres').textContent = 'Looking… (a couple of seconds)'; $('#o-scan').disabled = true;
+    let list = [];
+    try { list = await api('/api/optimiser/scan'); } catch {}
+    $('#o-scan').disabled = false;
+    $('#o-scanres').textContent = list.length ? 'Busiest apps now. "Add" lowers them during games from the next game on.' : 'Nothing notable is busy.';
+    $('#o-scantable').innerHTML = list.length ? `<table class="ptable"><thead><tr><th>App</th><th>CPU</th><th>Memory</th><th></th></tr></thead><tbody>${list.map(i =>
+      `<tr><td><b>${esc(i.name)}</b></td><td>${i.cpuPct}%</td><td>${i.memMb} MB</td><td>${i.protected ? '<span class="muted">never touched</span>'
+        : i.inList ? '<span class="muted">already on the list</span>' : `<button class="ghost o-add" data-n="${esc(i.name)}">Add</button>`}</td></tr>`).join('')}</tbody></table>` : '';
+    host.querySelectorAll('.o-add').forEach(b => b.onclick = async () => {
+      host._extra = [...new Set([...host._extra, b.dataset.n])];
+      const r = await post('/api/optimiser', form(host._enabled));
+      b.outerHTML = r.ok ? '<span class="muted">added ✔</span>' : '<span class="muted">✖</span>';
+    });
+  };
+}
+
+function optStatus(host, o) {
+  host._enabled = o.enabled; host._gbOff = o.gameBarCaptureOff;
+  const pill = $('#opill', host); pill.textContent = o.enabled ? 'On' : 'Off'; pill.className = 'pill ' + (o.enabled ? 'live' : 'off');
+  $('#o-on', host).textContent = o.enabled ? 'Turn off optimiser' : 'Turn on optimiser';
+  $('#ostate', host).innerHTML = (o.message ? `<div class="notice">${esc(o.message)}</div>` : '') +
+    (o.active ? `Right now for <b>${esc(o.game)}</b>: lowered ${o.loweredCount} background app${o.loweredCount === 1 ? '' : 's'}${o.loweredNames.length ? ' (' + esc(o.loweredNames.join(', ')) + ')' : ''}` +
+      `${o.gamePriorityRaised ? ', game on high priority' : ''}${o.notificationsSilenced ? ', notifications muted' : ''}.` : 'Nothing is changed right now.');
+  $('#o-list', host).innerHTML = 'Built in: ' + o.builtIn.map(esc).join(', ') + '.' +
+    (host._extra.length ? '<br>Yours: ' + host._extra.map(n => `<span class="chip">${esc(n)} <a href="#" class="o-rm" data-n="${esc(n)}" title="Remove">×</a></span>`).join(' ') : '');
+  host.querySelectorAll('.o-rm').forEach(a => a.onclick = async e => {
+    e.preventDefault();
+    host._extra = host._extra.filter(x => x !== a.dataset.n);
+    await api('/api/optimiser', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: host._enabled, lowerBackground: $('#o-bg').checked,
+      backgroundLevel: $('#o-lvl').value, raiseGamePriority: $('#o-game').checked, silenceNotifications: $('#o-toast').checked, extraBackground: host._extra }) });
+  });
+  $('#o-gb', host).textContent = o.gameBarCaptureOff
+    ? 'Xbox Game Bar background recording is OFF (it costs a little performance in every game while on).'
+    : 'Xbox Game Bar background recording is on. Turning it off saves a little performance in every game and can be undone here.';
+  $('#o-gbbtn', host).textContent = o.gameBarCaptureOff ? 'Undo: turn it back on' : 'Turn Game Bar recording off';
+}
+
+// ---------- fans ----------
+async function fansView(token) {
+  app.innerHTML = '<div class="empty">Loading\u2026</div>';
+  let P = await api('/api/fans');
+  if (token !== view) return;
+  if (P.available === false) { app.innerHTML = '<div class="panel empty">Fan control isn\u2019t available in this build.</div>'; return; }
+  const E = { preset: 'gaming', fan: 'cpu', dirty: false, work: JSON.parse(JSON.stringify(P.config)), saveMsg: '' };
+  const lim = P.limits, floorAt = t => {
+    const f = P.floor; if (t <= f[0][0]) return f[0][1];
+    for (let i = 1; i < f.length; i++) if (t <= f[i][0]) return Math.ceil(f[i - 1][1] + (t - f[i - 1][0]) / (f[i][0] - f[i - 1][0]) * (f[i][1] - f[i - 1][1]));
+    return 100;
+  };
+  const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body == null ? '' : JSON.stringify(body) });
+  const curve = () => E.work[E.preset][E.fan];
+
+  app.innerHTML = `<h2>Fans <span class="pill" id="fpill"></span></h2>
+    <p class="muted" style="margin-top:-4px">Sonos can run your fans from three curves \u2014 <b>Silent</b> for late at night, <b>Normal</b> for everyday, <b>Gaming</b> for maximum effort \u2014 and switch between them for you.
+      Every curve passes a safety line first, a watchdog hands the fans back to the laptop if anything looks wrong, and the laptop\u2019s own curve is restored when you quit.</p>
+    <div id="fnotice"></div>
+    <div class="modes" id="modes"></div>
+    <div id="fwhy" class="muted" style="margin-bottom:6px"></div>
+    <div id="fperf" class="muted" style="margin-bottom:6px;font-size:13px"></div>
+    <div class="fanlive" id="fanlive"></div>
+
+    <div class="panel"><h2 style="margin-bottom:6px">Curve editor</h2>
+      <div class="row-actions" style="margin-bottom:8px">
+        <span class="tabs" id="ptabs"><button data-p="silent">Silent</button><button data-p="normal">Normal</button><button data-p="gaming">Gaming</button></span>
+        <span class="tabs" id="ftabs"><button data-f="cpu">CPU fan</button><button data-f="gpu">GPU fan</button></span>
+        <button class="ghost" id="copy" title="Use this fan\u2019s curve for the other fan too">Copy to the other fan</button>
+        <span class="spacer"></span><span class="muted" id="emsg"></span>
+        <button id="revert" class="ghost">Revert</button><button id="save" class="primary">Save curves</button>
+      </div>
+      <div class="editor"><svg id="ed" viewBox="0 0 760 350"></svg></div>
+      <div class="muted" style="font-size:12.5px;margin-top:6px">Drag the dots (or click one and use the arrow keys). The red area is below the safety line and can\u2019t be used \u2014 it gets pushed up automatically.
+        The last point is always 100%, so anything hotter than the curve runs flat out. The dashed line is the curve the laptop was using when Sonos took over.</div>
+    </div>
+
+    <div class="panel"><h2>Automatic switching</h2>
+      <div class="ctl-grid">
+        <label class="chk"><span><input id="s-on" type="checkbox"> In <b>Auto</b>, use Silent late at night when no game is running</span></label>
+        <label>From (hour)<select id="s-from"></select></label><label>Until (hour)<select id="s-to"></select></label>
+        <label class="chk"><span><input id="s-soak" type="checkbox"> Tell me about heat soak (long stretches hot with the fans flat out)</span></label>
+        <label>Counts as hot from (\u00B0C CPU)<input id="s-soakc" type="number" min="80" max="95"></label>
+      </div>
+      <div class="ctl-grid" style="margin-top:6px">
+        <label class="chk"><span><input id="s-turbo" type="checkbox"> Switch the laptop to <b>Turbo</b> while fan control is on (and put it back after)</span></label>
+      </div>
+      <div class="muted" style="font-size:13px;margin-bottom:6px">The laptop\u2019s firmware caps how fast the fans can spin in Balanced and Silent modes \u2014 that is why G-Helper\u2019s Turbo mode reaches higher RPM. Turbo also raises the laptop\u2019s own power budget, same as G-Helper\u2019s Turbo does.</div>
+      <div class="muted" style="font-size:13px">Auto = <b>Gaming</b> whenever a game is running, <b>Silent</b> inside the late-night window, <b>Normal</b> the rest of the time. Changes between presets wait at least 30 s (except going to Gaming, which is instant).</div>
+    </div>
+
+    <div class="panel"><h2>Health &amp; heat</h2><div id="ins" class="muted">Loading\u2026</div>
+      <div class="faq"><b>Is running the fans flat out bad for them?</b> Not by itself. Laptop fans are built to run at full speed for hours; what wears them is total running time, and dust (which makes them work hardest). The thing that really shortens a laptop\u2019s life is <i>heat</i>, so using full speed when it\u2019s hot is the right trade. What Sonos avoids is pegging 100% when 85\u201395% cools almost as well, and running flat out when it isn\u2019t needed.</div>
+      <div class="faq"><b>Heat soak</b> means the whole chassis (keyboard, heatsink, battery area) has warmed through, so temperatures stop recovering between spikes. Pausing for a few minutes, raising the back of the laptop or cooling the room resets it far faster than it built up.</div>
+      <div class="faq"><b>Dust:</b> the laptop has no airflow sensor, so nothing can measure it directly. Sonos watches two indirect signs across your sessions \u2014 a fan turning slower than it used to for the same command, and the CPU running hotter than it used to at the same load with the fans maxed \u2014 and tells you when either shows up. Compressed air through the vents every 6\u201312 months is the usual fix.</div>
+      <div class="row-actions"><span class="muted" id="inscount"></span><button class="ghost danger" id="insclear">Forget fan history</button></div></div>`;
+
+  // static pieces
+  const hours = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${String(h).padStart(2, '0')}:00</option>`).join('');
+  $('#s-from').innerHTML = hours; $('#s-to').innerHTML = hours;
+  const fillSchedule = () => { const c = E.work; $('#s-turbo').checked = c.perfMode === 'turbo'; $('#s-on').checked = c.autoSilentSchedule; $('#s-from').value = c.silentFromHour; $('#s-to').value = c.silentToHour; $('#s-soak').checked = c.heatSoakAdvice; $('#s-soakc').value = c.heatSoakCpuC; };
+  const readSchedule = () => { const c = E.work; c.perfMode = $('#s-turbo').checked ? 'turbo' : 'keep'; c.autoSilentSchedule = $('#s-on').checked; c.silentFromHour = +$('#s-from').value; c.silentToHour = +$('#s-to').value; c.heatSoakAdvice = $('#s-soak').checked; c.heatSoakCpuC = +$('#s-soakc').value; E.dirty = true; $('#save').disabled = false; };
+  fillSchedule();
+  ['#s-turbo', '#s-on', '#s-from', '#s-to', '#s-soak', '#s-soakc'].forEach(s => $(s).onchange = readSchedule);
+
+  // ---------- editor ----------
+  const W = 760, H = 350, m = { l: 46, r: 16, t: 30, b: 34 }, TMIN = 25, TMAX = 100;
+  const X = t => m.l + (t - TMIN) / (TMAX - TMIN) * (W - m.l - m.r), Y = p => m.t + (1 - p / 100) * (H - m.t - m.b);
+  const unX = x => TMIN + (x - m.l) / (W - m.l - m.r) * (TMAX - TMIN), unY = y => (1 - (y - m.t) / (H - m.t - m.b)) * 100;
+  let live = { cpuTemp: -1, gpuTemp: -1 };
+
+  let drag = -1;
+  const edEl = $('#ed');
+  edEl.onpointermove = ev => {
+    if (drag < 0) return;
+    const r = edEl.getBoundingClientRect(), k = W / r.width;
+    move(drag, Math.round(unX((ev.clientX - r.left) * k)), Math.round(unY((ev.clientY - r.top) * k)));
+  };
+  edEl.onpointerup = edEl.onpointercancel = () => { drag = -1; };
+  function drawEditor() {
+    const c = curve(), fw = P.status[E.fan === 'cpu' ? 'firmwareCpu' : 'firmwareGpu'];
+    let s = '';
+    for (let p = 0; p <= 100; p += 20) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(p)}" y2="${Y(p)}" stroke="#1b3463"/><text x="${m.l - 8}" y="${Y(p) + 4}" text-anchor="end" font-size="12" fill="#8ea6d1">${p}%</text>`;
+    for (let t = 30; t <= 100; t += 10) s += `<line y1="${m.t}" y2="${H - m.b}" x1="${X(t)}" x2="${X(t)}" stroke="#14295a"/><text x="${X(t)}" y="${H - m.b + 18}" text-anchor="middle" font-size="12" fill="#8ea6d1">${t}\u00B0</text>`;
+    // unsafe area (below the floor line)
+    const fl = [[TMIN, 0], ...P.floor, [TMAX, 100]];
+    s += `<polygon points="${fl.map(([t, p]) => `${X(t)},${Y(p)}`).join(' ')} ${X(TMAX)},${Y(0)} ${X(TMIN)},${Y(0)}" fill="rgba(255,93,108,.16)"/>`;
+    s += `<polyline points="${fl.map(([t, p]) => `${X(t)},${Y(p)}`).join(' ')}" fill="none" stroke="#ff5d6c" stroke-opacity=".7" stroke-dasharray="5 4"/>`;
+    s += `<text x="${X(62)}" y="${Y(7)}" font-size="12" fill="#ff8b96" opacity=".85">below the safety line</text>`;
+    if (fw) s += `<polyline points="${fw.temps.map((t, i) => `${X(t)},${Y(fw.speeds[i])}`).join(' ')}" fill="none" stroke="#8ea6d1" stroke-dasharray="4 4" stroke-width="1.6"/>`;
+    s += '<g id="nowg"></g>';
+    // curve (extends flat to the right from the last point)
+    const pts = c.temps.map((t, i) => [X(t), Y(c.speeds[i])]);
+    const last = pts[pts.length - 1];
+    s += `<polyline points="${pts.map(p => p.join(',')).join(' ')} ${X(TMAX)},${last[1]}" fill="none" stroke="#5aa2ff" stroke-width="3" stroke-linejoin="round"/>`;
+    s += pts.map((p, i) => `<g class="handle" tabindex="0" data-i="${i}"><circle cx="${p[0]}" cy="${p[1]}" r="16" fill="transparent"/><circle class="h" cx="${p[0]}" cy="${p[1]}" r="7.5" fill="${i === 7 ? '#22d3ee' : '#2f6fed'}" stroke="#cfe0ff" stroke-width="2"/>
+      <text x="${p[0]}" y="${p[1] - 13}" text-anchor="middle" font-size="11.5" fill="#e8f0ff">${c.temps[i]}\u00B0 \u00B7 ${c.speeds[i]}%</text></g>`).join('');
+    $('#ed').innerHTML = s;
+    drawNow();
+    $('#ed').querySelectorAll('.handle').forEach(g => {
+      const i = +g.dataset.i;
+      g.onpointerdown = ev => { drag = i; $('#ed').setPointerCapture(ev.pointerId); ev.preventDefault(); };
+      g.onkeydown = ev => {
+        const c = curve(), d = { ArrowUp: [0, 1], ArrowDown: [0, -1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[ev.key];
+        if (!d) return; ev.preventDefault();
+        const step = ev.shiftKey ? 5 : 1;
+        move(i, c.temps[i] + d[0] * step, c.speeds[i] + d[1] * step, true);
+      };
+    });
+  }
+  function drawNow() {
+    const g = $('#nowg'); if (!g) return;
+    const tnow = E.fan === 'cpu' ? live.cpuTemp : live.gpuTemp;
+    g.innerHTML = tnow > 0 ? `<line x1="${X(tnow)}" x2="${X(tnow)}" y1="${m.t}" y2="${H - m.b}" stroke="#22d3ee" stroke-opacity=".7"/><text x="${X(tnow) + 5}" y="${m.t + 12}" font-size="12" fill="#22d3ee">now ${tnow}\u00B0</text>` : '';
+  }
+  function move(i, t, p, keepFocus) {
+    const c = curve(), n = 8;
+    const tLo = i === 0 ? TMIN : c.temps[i - 1] + lim.minGap;
+    const tHi = i === n - 1 ? lim.maxLastTemp : c.temps[i + 1] - lim.minGap;
+    t = Math.max(tLo, Math.min(tHi, t));
+    if (i === n - 1) p = 100;
+    const pLo = Math.max(floorAt(t), i === 0 ? 0 : c.speeds[i - 1]), pHi = i === n - 1 ? 100 : c.speeds[i + 1];
+    p = Math.max(pLo, Math.min(Math.max(pLo, pHi), p));
+    c.temps[i] = t; c.speeds[i] = p; E.dirty = true; $('#save').disabled = false; $('#emsg').textContent = 'Unsaved changes';
+    drawEditor();
+    if (keepFocus) $('#ed').querySelector(`.handle[data-i="${i}"]`)?.focus();
+  }
+  const syncTabs = () => {
+    $('#ptabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === E.preset));
+    $('#ftabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === E.fan));
+  };
+  $('#ptabs').onclick = e => { const b = e.target.closest('button'); if (b) { E.preset = b.dataset.p; syncTabs(); drawEditor(); } };
+  $('#ftabs').onclick = e => { const b = e.target.closest('button'); if (b) { E.fan = b.dataset.f; syncTabs(); drawEditor(); } };
+  $('#copy').onclick = () => { const o = E.fan === 'cpu' ? 'gpu' : 'cpu'; E.work[E.preset][o] = JSON.parse(JSON.stringify(curve())); E.dirty = true; $('#save').disabled = false; $('#emsg').textContent = `Copied to the ${o.toUpperCase()} fan (unsaved)`; };
+  $('#revert').onclick = () => { E.work = JSON.parse(JSON.stringify(P.config)); E.dirty = false; fillSchedule(); drawEditor(); $('#save').disabled = true; $('#emsg').textContent = ''; };
+  $('#save').onclick = async () => {
+    const r = await post('/api/fans', E.work);
+    if (!r.ok) { $('#emsg').textContent = '\u2716 ' + r.error; return; }
+    P = r.fans; E.work = JSON.parse(JSON.stringify(P.config)); E.dirty = false; $('#save').disabled = true;
+    $('#emsg').textContent = r.changes.length ? 'Saved. Adjusted for safety: ' + r.changes.join(' ') : 'Saved \u2714';
+    drawEditor();
+  };
+  $('#save').disabled = true;
+  syncTabs(); drawEditor();
+
+  // ---------- modes / live ----------
+  const MODES = [['auto', 'AUTO', 'Gaming in games, Silent at night, Normal otherwise'], ['silent', 'SILENT', 'Quietest safe curve'], ['normal', 'NORMAL', 'Everyday'], ['gaming', 'GAMING', 'Maximum cooling'], ['off', 'STOCK', 'Laptop\u2019s own curve']];
+  function paintStatus() {
+    const st = P.status;
+    $('#fpill').textContent = !st.available ? 'Unavailable' : st.tripped ? 'Watchdog hold' : st.paused ? 'Paused' : st.mode === 'off' ? 'Off' : 'On';
+    $('#fpill').className = 'pill ' + (!st.available ? 'unavailable' : st.tripped || st.paused ? 'paused' : st.mode === 'off' ? 'off' : 'live');
+    $('#modes').innerHTML = MODES.map(([m, t, sub]) => `<div class="mode ${st.mode === m ? 'sel' : ''} ${m !== 'auto' && m !== 'off' && st.applied === m ? 'now' : ''}" data-m="${m}"><b>${t}</b><span>${sub}</span></div>`).join('');
+    $('#modes').querySelectorAll('.mode').forEach(el => el.onclick = async () => { const r = await post('/api/fans/mode', { mode: el.dataset.m }); if (r.fans) { P = { ...P, status: r.fans.status, config: P.config }; paintStatus(); } });
+    $('#fwhy').innerHTML = !st.available ? esc(st.problem || 'The ASUS driver isn\u2019t available.') : `Now: <b>${FANNAME[st.applied] || st.applied}</b> \u2014 ${esc(st.why)}`;
+    $('#fperf').innerHTML = st.perfMode >= 0 ? `Laptop performance mode: <b>${['Balanced', 'Turbo', 'Silent'][st.perfMode] || st.perfMode}</b> (the firmware limits fan speed in Balanced and Silent).` : '';
+    let n = '';
+    if (st.tripped) n += `<div class="notice"><b>Watchdog:</b> ${esc(st.tripReason || '')} The laptop\u2019s own curve is in charge for another ${Math.ceil(st.holdLeftSec / 60)} min. <button id="retry" class="ghost">Try custom curves again now</button></div>`;
+    for (const w of st.warnings || []) n += `<div class="notice">${esc(w)}</div>`;
+    if (st.mode !== 'off' && !(st.warnings || []).length && !st.tripped) n += `<div class="muted" style="font-size:13px;margin-bottom:6px">Tip: if you also use G-Helper, untick <b>Apply Fan Curve</b> in it, otherwise the two will fight over the fans.</div>`;
+    $('#fnotice').innerHTML = n;
+    if ($('#retry')) $('#retry').onclick = async () => { await post('/api/fans/clear-trip'); poll(); };
+    live = { cpuTemp: st.cpuTemp, gpuTemp: st.gpuTemp };
+    const fl = (name, rpm, pct, peak) => `<div class="fl"><div class="muted" style="font-size:12px;letter-spacing:.8px;text-transform:uppercase;font-weight:700">${name}</div>
+      <div class="n">${rpm > 0 ? rpm : '\u2013'}<small> RPM</small>${pct >= 0 ? `<small> \u00B7 curve asks ${pct}%</small>` : ''}</div>
+      <div class="muted" style="font-size:12px">highest this run: ${peak > 0 ? peak + ' RPM' : '\u2013'}</div>
+      <div class="fanbar"><i style="width:${pct >= 0 ? pct : (rpm > 0 ? Math.min(100, rpm / 60) : 0)}%"></i></div></div>`;
+    $('#fanlive').innerHTML = fl('CPU fan' + (st.cpuTemp > 0 ? ` \u00B7 ${st.cpuTemp}\u00B0C` : ''), st.cpuRpm, st.cpuPct, st.peakCpuRpm) + fl('GPU fan' + (st.gpuTemp > 0 ? ` \u00B7 ${st.gpuTemp}\u00B0C` : ''), st.gpuRpm, st.gpuPct, st.peakGpuRpm);
+  }
+  async function poll() {
+    if (token !== view) return;
+    try {
+      const f = await api('/api/fans'); if (token !== view) return;
+      P.status = f.status; paintStatus();
+      drawNow();
+    } catch {}
+  }
+  paintStatus();
+  timer = setInterval(poll, 1500);
+  // insights
+  try {
+    const i = await api('/api/insights');
+    $('#ins').innerHTML = i.current.length ? i.current.map(x => `<div class="insight ${x.severity === 'info' ? 'info' : ''}"><div class="ic">${x.kind === 'soak' ? '\uD83D\uDD25' : x.kind === 'fan' ? '\uD83C\uDF00' : '\uD83E\uDDF9'}</div><div><b>${esc(x.title)}</b><p>${esc(x.detail)}</p></div></div>`).join('')
+      : '<div class="insight info"><div class="ic">\u2714</div><div><b>Nothing to report</b><p>No heat soak right now, and no sign of a slowing fan or a hotter CPU compared with earlier sessions.</p></div></div>';
+    $('#inscount').textContent = `${i.sessionsRecorded} session${i.sessionsRecorded === 1 ? '' : 's'} recorded for comparison (needs about 5 long sessions on custom curves before trends mean anything).`;
+  } catch {}
+  $('#insclear').onclick = async () => { if (confirm('Forget the recorded fan and cooling history? The trend checks start again from scratch.')) { await post('/api/insights/clear'); fansView(token); } };
+}
+
+function route() {
+  clearInterval(timer);
+  const token = ++view;
+  const h = location.hash || '#/live';
+  $('#nav-live').classList.toggle('active', h.startsWith('#/live'));
+  $('#nav-fans').classList.toggle('active', h.startsWith('#/fans'));
+  $('#nav-sessions').classList.toggle('active', h.startsWith('#/session'));
+  $('#nav-profiles').classList.toggle('active', h.startsWith('#/profiles'));
+  $('#nav-sonos').classList.toggle('active', h.startsWith('#/sonos'));
+  if (h.startsWith('#/fans')) fansView(token);
+  else if (h.startsWith('#/sonos')) sonosView(token);
+  else if (h.startsWith('#/profiles')) profilesView(token);
+  else if (h.startsWith('#/sessions')) sessionsView(token);
+  else if (h.startsWith('#/session/')) sessionView(token, decodeURIComponent(h.slice(10)));
+  else liveView(token);
+}
+window.addEventListener('hashchange', route);
+$('#quit').onclick = async () => {
+  if (!confirm('Stop G14 Pilot? It will stop logging until you start it again.')) return;
+  try { await api('/api/quit', { method: 'POST' }); } catch {}
+  clearInterval(timer); view++;
+  app.innerHTML = '<div class="panel empty">G14 Pilot has stopped. You can close this tab.</div>';
+};
+route();
+setInterval(async () => {   // keeps the Sonos chip fresh on pages that don't poll /api/live themselves
+  if (!/^#\/(fans|sessions?|profiles)/.test(location.hash)) return;
+  try { setChip(await api('/api/live?window=30')); } catch {}
+}, 4000);
+</script>
+</body>
+</html>
