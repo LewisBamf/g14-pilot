@@ -1,9 +1,19 @@
-# G14 Pilot v0.8.5: frame-rate capture, diagnostics, steady clocks, smarter heat-soak warnings, fan curves, cockpit dashboard, tray icon
+# G14 Pilot v0.9: one-screen plugin-style control, frame-rate capture, steady clocks, smarter heat-soak warnings, fan curves, cockpit dashboard, tray icon
 
 Logs your G14's temps, clocks, fans and GPU throttle flags while you game, explains *why* performance dropped, suggests what to try,
 and (optionally, off by default) runs the **Sonos System**: it picks each game's CPU settings from the game's profile and what earlier sessions taught it,
 applies them **once, at a quiet moment while the game loads**, leaves the CPU alone while you play, puts everything back when the game closes,
 and learns from how the session went. It can also tidy the background while you play (the optimiser), and now run your fans.
+
+## What's new in v0.9
+
+- **One screen, like an audio plugin.** The main window is now a single faceplate that never scrolls: CPU and GPU temperature knobs, a glass screen with what Sonos is
+  thinking, a glowing 5-minute temperature trace and fps / 1% low / stutters, a thermal-headroom bar, a fan-mode knob (click a label, click the knob to step, or scroll on it),
+  three switches (steady clock, frame rate, optimiser) and level meters for clocks and fans. It scales to any window size.
+- **Light and dark.** The moon button switches between a brushed-aluminium light faceplate and a dark one; your choice is remembered.
+- **Pro settings are hidden.** The menu button holds the detail pages (live details, fan curves, sessions, game profiles, Sonos settings, diagnostics) plus watch-by-hand and quit.
+  Those pages are unchanged and stay dark for now; "◀ Pilot" goes back.
+- **Downloads from GitHub.** Every push builds the installer on GitHub and attaches it to a Release named after the version.
 
 ## What's new in v0.8.5
 

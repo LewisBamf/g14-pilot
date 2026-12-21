@@ -252,14 +252,121 @@
   .fl .n { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; } .fl .n small { font-size: 13px; color: var(--muted); font-weight: 600; }
   .faq { border-left: 3px solid var(--blue); padding: 4px 0 4px 14px; margin: 10px 0; color: #cfe0ff; font-size: 14px; } .faq b { color: #fff; }
   .toast { position: fixed; right: 20px; bottom: 20px; background: #0b1936; border: 1px solid var(--blue); padding: 10px 14px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 20; max-width: 420px; font-size: 14px; }
+  /* ================= Pilot faceplate (main screen, plugin style) ================= */
+  body.plugin header, body.plugin main { display: none; }
+  body.plugin { overflow: hidden; height: 100vh; user-select: none; -webkit-user-select: none; }
+  #plugwrap { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; }
+  body.plugin #plugwrap { display: flex; }
+  #plug { --fp: #e9eaee; --fp2: #d9dbe1; --edge: #c4c7d0; --ink: #2b2f3a; --ink2: #6c7282; --ink3: #8f95a3;
+    --knob1: #ffffff; --knob2: #d5d8df; --knobsh: rgba(30,35,50,.28); --track: #cfd2da; --well: #dfe1e6;
+    --scr1: #120f2a; --scr2: #0a0a1a; --neon: #6fd8ff; --neon2: #8f7dff; --mint: #5cf2c0; --amber: #ffb547; --hot: #ff5a6a;
+    --btn: #f4f5f8; --btnedge: #c9ccd4;
+    width: 1200px; height: 720px; transform-origin: center; flex: none; border-radius: 22px; position: relative;
+    background: linear-gradient(180deg, var(--fp) 0%, var(--fp2) 100%); color: var(--ink);
+    box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 -1px 0 rgba(0,0,0,.08) inset, 0 30px 80px rgba(0,0,0,.35);
+    font-family: "Bahnschrift", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; display: grid;
+    grid-template-rows: 70px 1fr 44px; padding: 0 26px; box-sizing: border-box; overflow: hidden; }
+  body.plugin { background: #c9ccd3; }
+  body.plugin.dark { background: #07070f; }
+  #plug.dark { --fp: #1d1f36; --fp2: #15162a; --edge: #2c2f4d; --ink: #e9ebff; --ink2: #9aa0c3; --ink3: #6f7499;
+    --knob1: #3a3e63; --knob2: #1d1f36; --knobsh: rgba(0,0,0,.6); --track: #2a2d4a; --well: #121327;
+    --btn: #252845; --btnedge: #363a60;
+    box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 30px 80px rgba(0,0,0,.7); }
+  #plug .lbl { font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink2); font-weight: 600; }
+  #plug .num { font-variant-numeric: tabular-nums; }
+  #plug .top { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--edge); }
+  #plug .logo { display: flex; align-items: center; gap: 10px; font-size: 22px; letter-spacing: .14em; font-weight: 300; }
+  #plug .logo b { font-weight: 700; }
+  #plug .lcd { flex: 1; max-width: 430px; height: 36px; border-radius: 8px; background: linear-gradient(180deg, var(--scr1), var(--scr2));
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.5); display: flex; align-items: center; padding: 0 14px; gap: 10px;
+    color: #cfefff; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; }
+  #plug.dark .lcd { box-shadow: inset 0 2px 6px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.05); }
+  #plug .lcd .t { margin-left: auto; color: var(--neon); text-shadow: 0 0 8px rgba(111,216,255,.6); }
+  #plug .led { width: 9px; height: 9px; border-radius: 50%; background: #5d6273; flex: none; }
+  #plug .led.on { background: var(--mint); box-shadow: 0 0 10px var(--mint); }
+  #plug .led.act { background: var(--neon); box-shadow: 0 0 10px var(--neon); }
+  #plug .led.warn { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  #plug .ibtn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--btnedge); background: var(--btn); color: var(--ink);
+    display: grid; place-items: center; padding: 0; box-shadow: 0 2px 4px rgba(0,0,0,.12), inset 0 1px 0 rgba(255,255,255,.6); cursor: pointer; }
+  #plug.dark .ibtn { box-shadow: 0 2px 6px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06); }
+  #plug .ibtn:hover { border-color: var(--neon); }
+  #plug .body { display: grid; grid-template-columns: 300px 1fr 300px; gap: 22px; padding: 20px 0 16px; min-height: 0; }
+  #plug .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  #plug .well { border-radius: 18px; background: var(--well); box-shadow: inset 0 2px 5px rgba(0,0,0,.10), 0 1px 0 rgba(255,255,255,.7); }
+  #plug.dark .well { box-shadow: inset 0 2px 8px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.04); }
+  #plug .gauge { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+  #plug .gauge svg { overflow: visible; }
+  #plug .gauge .val { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -58%); text-align: center; pointer-events: none; }
+  #plug .gauge .val b { display: block; font-size: 44px; font-weight: 600; line-height: 1; color: var(--ink); }
+  #plug .gauge .val span { font-size: 12px; color: var(--ink2); letter-spacing: .15em; }
+  #plug .gauge .st { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; margin-top: -6px; font-weight: 600; }
+  #plug .arc { transition: stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1), stroke .6s; }
+  #plug .ptr { transition: transform .9s cubic-bezier(.2,.8,.2,1); transform-origin: 0 0; }
+  #plug .screen { flex: 1; border-radius: 18px; background: radial-gradient(120% 90% at 50% 0%, #1b1640 0%, var(--scr1) 45%, var(--scr2) 100%);
+    box-shadow: inset 0 3px 12px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.6); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; color: #dcecff; min-height: 0; position: relative; overflow: hidden; }
+  #plug.dark .screen { box-shadow: inset 0 3px 14px rgba(0,0,0,.9), 0 0 0 1px #2a2d4a; }
+  #plug .screen .lbl { color: #7f8bc4; }
+  #plug .pthink { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 15px; line-height: 1.45; color: #a9e9ff; text-shadow: 0 0 10px rgba(80,200,255,.45); min-height: 44px; }
+  #plug .pthink .cur { display: inline-block; width: 8px; height: 15px; background: #6fd8ff; vertical-align: -2px; margin-left: 3px; animation: blink 1s steps(1) infinite; box-shadow: 0 0 8px #6fd8ff; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #plug .pprev { font-family: "Cascadia Mono", Consolas, monospace; font-size: 12px; line-height: 1.5; color: #5f7ba8; margin-top: -4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #plug .wave { flex: 1; min-height: 0; }
+  #plug .wave path { transition: d .9s ease; }
+  #plug .big3 { display: flex; gap: 26px; align-items: flex-end; }
+  #plug .big3 b { font-size: 40px; font-weight: 600; line-height: 1; display: block; color: #eef6ff; }
+  #plug .big3 .g b { color: var(--mint); text-shadow: 0 0 14px rgba(92,242,192,.35); }
+  #plug .big3 .w b { color: var(--amber); }
+  #plug .big3 .lbl { font-size: 10px; margin-top: 5px; display: block; }
+  #plug .headroom { height: 64px; padding: 12px 18px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+  #plug .bar { height: 8px; border-radius: 4px; background: var(--track); position: relative; overflow: hidden; box-shadow: inset 0 1px 2px rgba(0,0,0,.2); }
+  #plug .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: linear-gradient(90deg, var(--neon2), var(--neon)); box-shadow: 0 0 12px var(--neon); transition: width .9s cubic-bezier(.2,.8,.2,1), background .6s; }
+  #plug .fan { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
+  #plug .fan .opt { position: absolute; font-size: 12px; letter-spacing: .16em; font-weight: 600; color: var(--ink3); background: none; border: 0; padding: 6px; cursor: pointer; }
+  #plug .fan .opt:hover { color: var(--ink); }
+  #plug .fan .opt.on { color: var(--neon); text-shadow: 0 0 10px rgba(111,216,255,.6); }
+  #plug.light .fan .opt.on, #plug:not(.dark) .fan .opt.on { color: #1d7fe0; text-shadow: none; }
+  #plug .knob { width: 132px; height: 132px; border-radius: 50%; position: relative; cursor: pointer; border: 0; padding: 0;
+    background: radial-gradient(circle at 35% 28%, var(--knob1), var(--knob2) 70%); box-shadow: 0 14px 24px var(--knobsh), 0 3px 6px var(--knobsh), inset 0 -4px 8px rgba(0,0,0,.12), inset 0 2px 1px rgba(255,255,255,.6); }
+  #plug.dark .knob { box-shadow: 0 14px 28px var(--knobsh), inset 0 -4px 10px rgba(0,0,0,.4), inset 0 1px 1px rgba(255,255,255,.15); }
+  #plug .knob::after { content: ""; position: absolute; inset: 20px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, var(--knob1), var(--knob2)); box-shadow: inset 0 1px 2px rgba(0,0,0,.15); }
+  #plug .knob .dot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: transform .5s cubic-bezier(.3,1.4,.4,1); z-index: 2; }
+  #plug .knob .dot i { position: absolute; left: -4px; top: -58px; width: 8px; height: 8px; border-radius: 50%; background: var(--neon); box-shadow: 0 0 10px var(--neon); }
+  #plug .sw { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+  #plug .tog { width: 52px; height: 28px; border-radius: 14px; border: 1px solid var(--btnedge); background: var(--track); position: relative; cursor: pointer; padding: 0; box-shadow: inset 0 1px 3px rgba(0,0,0,.25); transition: background .3s; }
+  #plug .tog::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--knob1); box-shadow: 0 2px 4px rgba(0,0,0,.3); transition: transform .3s cubic-bezier(.3,1.3,.5,1); }
+  #plug .tog.on { background: linear-gradient(90deg, #2f6fed, #4fb6ff); border-color: #4da3ff; box-shadow: 0 0 12px rgba(79,182,255,.45); }
+  #plug .tog.on::after { transform: translateX(24px); background: #fff; }
+  #plug .tog:disabled { opacity: .4; cursor: default; }
+  #plug .meters { display: flex; justify-content: space-around; padding: 12px 6px 10px; height: 150px; box-sizing: border-box; }
+  #plug .meter { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  #plug .tube { width: 10px; flex: 1; border-radius: 5px; background: var(--track); position: relative; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,.3); }
+  #plug .tube i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 5px; background: linear-gradient(0deg, #2fd6a0, var(--mint)); box-shadow: 0 0 10px var(--mint); transition: height .9s cubic-bezier(.2,.8,.2,1); }
+  #plug .meter .num { font-size: 13px; color: var(--ink); }
+  #plug .meter .lbl { font-size: 9px; letter-spacing: .14em; }
+  #plug .foot { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--edge); font-size: 13px; color: var(--ink2); }
+  #plug .foot.warn { color: #b26a00; } #plug.dark .foot.warn { color: var(--amber); }
+  #plug .foot .msg { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #plug .screw { width: 12px; height: 12px; border-radius: 50%; position: absolute; background: radial-gradient(circle at 40% 35%, var(--knob1), var(--track)); box-shadow: inset 0 -1px 1px rgba(0,0,0,.25); }
+  /* menu drawer */
+  #plug .scrim { position: absolute; inset: 0; background: rgba(5,6,15,.35); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 8; }
+  #plug .pdrawer { position: absolute; top: 0; right: 0; bottom: 0; width: 340px; background: var(--fp); border-left: 1px solid var(--edge); z-index: 9;
+    transform: translateX(105%); transition: transform .35s cubic-bezier(.2,.8,.2,1); padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; box-shadow: -20px 0 50px rgba(0,0,0,.25); }
+  #plug.menu .scrim { opacity: 1; pointer-events: auto; } #plug.menu .pdrawer { transform: none; }
+  #plug .pdrawer a, #plug .pdrawer button.item { display: block; padding: 12px 12px; border-radius: 12px; color: var(--ink); text-decoration: none; font-size: 15px; background: none; border: 0; text-align: left; cursor: pointer; font-family: inherit; width: 100%; }
+  #plug .pdrawer a:hover, #plug .pdrawer button.item:hover { background: var(--well); }
+  #plug .pdrawer a small, #plug .pdrawer button.item small { display: block; font-size: 12px; color: var(--ink2); margin-top: 2px; }
+  #plug .pdrawer .sep { height: 1px; background: var(--edge); margin: 8px 0; }
+  #plug :focus-visible { outline: 2px solid #4da3ff; outline-offset: 2px; }
+  header .home { color: var(--text); text-decoration: none; font-weight: 700; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); }
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0a1428"/><path d="M12 44a22 22 0 1 1 40 0" fill="none" stroke="#2f6fed" stroke-width="7" stroke-linecap="round"/><path d="M12 44a22 22 0 0 1 12-19.6" fill="none" stroke="#22d3ee" stroke-width="7" stroke-linecap="round"/><path d="M32 40l11-15" stroke="#e8f0ff" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="40" r="4.5" fill="#e8f0ff"/></svg>
-    <span class="dot" id="dot"></span><span class="name">G14 Pilot<small>v0.8.5</small></span></div>
+    <span class="dot" id="dot"></span><span class="name">G14 Pilot<small>v0.9</small></span></div>
   <nav>
-    <a href="#/live" id="nav-live">Live</a>
+    <a href="#/" class="home">&#9664; Pilot</a>
+    <a href="#/detail" id="nav-live">Live details</a>
     <a href="#/fans" id="nav-fans">Fans</a>
     <a href="#/sessions" id="nav-sessions">Sessions</a>
     <a href="#/profiles" id="nav-profiles">Profiles</a>
@@ -270,6 +377,74 @@
   <button class="ghost danger" id="quit" title="Stop G14 Pilot (puts the laptop's own fan curve and power limits back)">Quit</button>
 </header>
 <main id="app"></main>
+<div id="plugwrap"><div id="plug" role="application" aria-label="G14 Pilot">
+  <span class="screw" style="left:10px;top:10px"></span><span class="screw" style="right:10px;top:10px"></span><span class="screw" style="left:10px;bottom:10px"></span><span class="screw" style="right:10px;bottom:10px"></span>
+  <div class="top">
+    <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 22a11 11 0 1 1 20 0" fill="none" stroke="#3b8cff" stroke-width="3" stroke-linecap="round"/><path d="M15 21l6-8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span><b>G14</b> PILOT</span></div>
+    <div class="lcd"><span class="led" id="p-led"></span><span id="p-game">Waiting for a game</span><span class="t num" id="p-time"></span></div>
+    <div style="flex:1"></div>
+    <span class="lbl" id="p-sonos">Sonos</span>
+    <button class="ibtn" id="p-theme" aria-label="Switch light or dark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+    <button class="ibtn" id="p-menu" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+  <div class="body">
+    <div class="col">
+      <div class="well gauge" id="g-cpu"></div>
+      <div class="well gauge" id="g-gpu"></div>
+    </div>
+    <div class="col">
+      <div class="screen">
+        <div style="display:flex;justify-content:space-between"><span class="lbl">Sonos</span><span class="lbl" id="p-state"></span></div>
+        <div class="pthink" id="p-think"></div><div class="pprev" id="p-prev"></div>
+        <svg class="wave" id="p-wave" viewBox="0 0 600 150" preserveAspectRatio="none" aria-hidden="true">
+          <defs><filter id="glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <linearGradient id="wfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fd8ff" stop-opacity=".22"/><stop offset="1" stop-color="#6fd8ff" stop-opacity="0"/></linearGradient></defs>
+          <path d="M0 30H600" stroke="#ff5a6a" stroke-opacity=".35" stroke-dasharray="4 6"/>
+          <path id="w-cpuf" fill="url(#wfill)" d=""/>
+          <path id="w-gpu" fill="none" stroke="#8f7dff" stroke-width="2" filter="url(#glow)" d=""/>
+          <path id="w-cpu" fill="none" stroke="#6fd8ff" stroke-width="2.5" filter="url(#glow)" d=""/>
+        </svg>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end">
+          <div class="big3" id="p-big"></div>
+          <div class="lbl" style="text-align:right;line-height:1.7"><span style="color:#6fd8ff">&#9644; CPU</span> &nbsp; <span style="color:#8f7dff">&#9644; GPU</span><br>last 5 min</div>
+        </div>
+      </div>
+      <div class="well headroom"><div style="display:flex;justify-content:space-between"><span class="lbl">Thermal headroom</span><span class="lbl num" id="p-hr-t"></span></div><div class="bar"><i id="p-hr"></i></div></div>
+    </div>
+    <div class="col">
+      <div class="well fan" id="p-fan">
+        <span class="lbl" style="position:absolute;top:14px;left:0;right:0;text-align:center">Fans</span>
+        <button class="opt" data-m="off" style="left:22px;bottom:40px">STOCK</button>
+        <button class="opt" data-m="silent" style="left:14px;top:84px">SILENT</button>
+        <button class="opt" data-m="normal" style="left:50%;transform:translateX(-50%);top:36px">NORMAL</button>
+        <button class="opt" data-m="gaming" style="right:12px;top:84px">GAMING</button>
+        <button class="opt" data-m="auto" style="right:24px;bottom:40px">AUTO</button>
+        <button class="knob" id="p-knob" aria-label="Fan mode"><span class="dot" id="p-dot"><i></i></span></button>
+        <span class="lbl num" id="p-rpm" style="position:absolute;bottom:12px;left:0;right:0;text-align:center"></span>
+      </div>
+      <div class="well" style="padding:14px 14px;display:flex;flex-direction:column;gap:12px">
+        <div class="sw"><span class="lbl">Steady clock</span><button class="tog" id="t-clock" aria-label="Steady clock"></button></div>
+        <div class="sw"><span class="lbl">Frame rate</span><button class="tog" id="t-fps" aria-label="Frame rate capture"></button></div>
+        <div class="sw"><span class="lbl">Optimiser</span><button class="tog" id="t-opt" aria-label="Optimiser"></button></div>
+      </div>
+      <div class="well meters" id="p-meters"></div>
+    </div>
+  </div>
+  <div class="foot"><span class="led" id="p-fled"></span><span class="msg" id="p-msg">Menu (top right) has fan curves, sessions, game profiles and the pro settings.</span><span class="lbl">v0.9.0</span></div>
+  <div class="scrim" id="p-scrim"></div>
+  <div class="pdrawer" id="p-drawer" role="navigation" aria-label="Menu">
+    <span class="lbl" style="padding:4px 12px 8px">Pro</span>
+    <a href="#/detail">Live details<small>Every sensor, clocks, findings, charts</small></a>
+    <a href="#/fans">Fan curves<small>Edit Silent / Normal / Gaming, schedule, heat soak</small></a>
+    <a href="#/sessions">Sessions<small>Past games and what was found</small></a>
+    <a href="#/profiles">Game profiles<small>Per-game settings and what Sonos learned</small></a>
+    <a href="#/sonos">Sonos settings<small>Power tuning, clocks, optimiser, Vanguard, diagnostics</small></a>
+    <div class="sep"></div>
+    <button class="item" id="p-watch">Watch now<small>Start or stop a session by hand</small></button>
+    <button class="item" id="p-quit">Quit G14 Pilot<small>Puts the laptop's own fans and limits back</small></button>
+  </div>
+</div></div>
+
 
 <script>
 'use strict';
@@ -978,7 +1153,7 @@ async function profilesView(token) {
         ${d.supportsCo ? '<th>Fixed undervolt (blank = learn)</th>' : ''}${d.supportsTemp ? '<th>CPU temp limit °C</th>' : ''}<th>Kernel driver</th><th>Optimiser</th><th></th></tr></thead>`;
   app.innerHTML = `<h2>Game profiles</h2>
     <p class="muted" style="margin-top:-4px">Settings applied automatically when a game starts and put back when it closes. Leave a box empty to use the default
-      (shown in grey). Profiles only act while <a href="#/live" style="color:var(--blue)">live control</a> is on (currently <b>${esc(d.effective)}</b>).</p>
+      (shown in grey). Profiles only act while <a href="#/sonos" style="color:var(--blue)">live control</a> is on (currently <b>${esc(d.effective)}</b>).</p>
     <div class="panel" style="padding:6px 8px;overflow-x:auto">${mine.length ? `<table class="ptable">${THEAD}<tbody>${mine.map(rowHtml).join('')}</tbody></table>`
       : '<div class="muted" style="padding:10px">Games you play or customise appear here. About 30 popular games are already recognised: see the starter list below.</div>'}</div>
     <details class="panel" style="padding:6px 8px"><summary>Starter list: ${starter.length} popular games not played yet (recognised automatically)</summary>
@@ -1351,11 +1526,186 @@ async function fansView(token) {
   $('#insclear').onclick = async () => { if (confirm('Forget the recorded fan and cooling history? The trend checks start again from scratch.')) { await post('/api/insights/clear'); fansView(token); } };
 }
 
+// ================= Pilot faceplate: the one-screen main view =================
+const P = { built: false, theme: null, fanAngles: { off: -135, silent: -68, normal: 0, gaming: 68, auto: 135 }, lastThought: '', typing: null, data: null };
+function plugTheme(set) {
+  let t = set;
+  if (!t) { try { t = localStorage.getItem('pilot-theme'); } catch {} }
+  if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  P.theme = t;
+  try { if (set) localStorage.setItem('pilot-theme', t); } catch {}
+  $('#plug').classList.toggle('dark', t === 'dark');
+  document.body.classList.toggle('dark', t === 'dark');
+  let m = $('meta[name=theme-color]'); if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
+  m.content = t === 'dark' ? '#1d1f36' : '#e9eaee';
+}
+function plugFit() {
+  const s = Math.min(innerWidth / 1240, innerHeight / 760);
+  $('#plug').style.transform = `scale(${Math.max(.5, s)})`;
+}
+const ARC = (cx, cy, r, a0, a1) => {
+  const p = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1);
+  return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+};
+function gaugeBuild(host, label) {
+  const ticks = Array.from({ length: 11 }, (_, i) => { const a = (135 + i * 27) * Math.PI / 180; return `<path d="M${(110 + 100 * Math.cos(a)).toFixed(1)} ${(110 + 100 * Math.sin(a)).toFixed(1)}L${(110 + 106 * Math.cos(a)).toFixed(1)} ${(110 + 106 * Math.sin(a)).toFixed(1)}"/>`; }).join('');
+  host.innerHTML = `<svg width="210" height="200" viewBox="0 0 220 210" role="img" aria-label="${label}">
+    <defs><filter id="ag-${host.id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="kg-${host.id}" cx="35%" cy="28%"><stop offset="0" stop-color="var(--knob1)"/><stop offset=".75" stop-color="var(--knob2)"/></radialGradient></defs>
+    <g stroke="var(--ink3)" stroke-width="1.5" stroke-linecap="round">${ticks}</g>
+    <path d="${ARC(110, 110, 88, 135, 405)}" fill="none" stroke="var(--track)" stroke-width="9" stroke-linecap="round"/>
+    <path class="arc" d="${ARC(110, 110, 88, 135, 405)}" fill="none" stroke="var(--neon)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" filter="url(#ag-${host.id})"/>
+    <circle cx="110" cy="110" r="62" fill="url(#kg-${host.id})" style="filter:drop-shadow(0 10px 12px var(--knobsh))"/>
+    <circle cx="110" cy="110" r="50" fill="none" stroke="var(--track)" stroke-opacity=".6"/>
+    <g transform="translate(110 110)"><g class="ptr"><circle cx="0" cy="-54" r="4" fill="var(--ink)"/></g></g>
+  </svg><div class="val"><b class="num">–</b><span>${label}</span></div><div class="st"></div>`;
+}
+function gaugeSet(host, v, lo, hi, warn, bad, stText) {
+  const f = v == null ? 0 : Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+  const col = v == null ? 'var(--track)' : v >= bad ? 'var(--hot)' : v >= warn ? 'var(--amber)' : 'var(--neon)';
+  const arc = host.querySelector('.arc');
+  arc.setAttribute('stroke-dashoffset', String(100 - f * 100)); arc.setAttribute('stroke', col);
+  host.querySelector('.ptr').style.transform = `rotate(${-135 + f * 270}deg)`;
+  host.querySelector('.val b').textContent = v == null ? '–' : Math.round(v);
+  const st = host.querySelector('.st'); st.textContent = stText; st.style.color = col === 'var(--track)' ? 'var(--ink3)' : col;
+}
+const lastOf = a => { if (!a) return null; for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
+function wavePath(t, v, lo, hi, w, h) {
+  if (!t || t.length < 2) return '';
+  const t1 = t[t.length - 1], t0 = Math.max(t[0], t1 - 300);
+  let d = '', first = true;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] < t0 || v[i] == null) continue;
+    const x = (t[i] - t0) / Math.max(1, t1 - t0) * w, y = h - (Math.max(lo, Math.min(hi, v[i])) - lo) / (hi - lo) * h;
+    d += (first ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1); first = false;
+  }
+  return d;
+}
+function typeThought(text) {
+  if (text === P.lastThought) return;
+  P.lastThought = text;
+  const el = $('#p-think'); clearInterval(P.typing);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.innerHTML = esc(text) + '<span class="cur"></span>'; return; }
+  let i = 0;
+  P.typing = setInterval(() => { i += 2; el.innerHTML = esc(text.slice(0, i)) + '<span class="cur"></span>'; if (i >= text.length) clearInterval(P.typing); }, 18);
+}
+function meterHtml(id, label) { return `<div class="meter"><div class="tube"><i id="m-${id}" style="height:0"></i></div><span class="num" id="mv-${id}">–</span><span class="lbl">${label}</span></div>`; }
+async function plugToggle(kind, on) {
+  const j = b => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+  try {
+    if (kind === 'clock') await api('/api/clock', j({ enabled: on }));
+    else if (kind === 'fps') await api('/api/fps', j({ enabled: on }));
+    else if (kind === 'opt') { const o = await api('/api/optimiser'); await api('/api/optimiser', j({ ...o.config, enabled: on })); P.opt = on; }
+  } catch (e) { $('#p-msg').textContent = 'Couldn\u2019t change that: ' + e.message; }
+}
+function plugBuild() {
+  if (P.built) return; P.built = true;
+  plugTheme(); plugFit(); addEventListener('resize', plugFit);
+  gaugeBuild($('#g-cpu'), 'CPU \u00B0C'); gaugeBuild($('#g-gpu'), 'GPU \u00B0C');
+  $('#p-meters').innerHTML = meterHtml('cc', 'CPU MHz') + meterHtml('gc', 'GPU MHz') + meterHtml('cf', 'CPU fan') + meterHtml('gf', 'GPU fan');
+  $('#p-theme').onclick = () => plugTheme(P.theme === 'dark' ? 'light' : 'dark');
+  const menu = on => $('#plug').classList.toggle('menu', on);
+  $('#p-menu').onclick = () => menu(!$('#plug').classList.contains('menu')); $('#p-scrim').onclick = () => menu(false);
+  $('#p-drawer').querySelectorAll('a').forEach(a => a.addEventListener('click', () => menu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
+  const setMode = async m => {
+    $('#p-dot').style.transform = `rotate(${P.fanAngles[m]}deg)`;
+    $('#plug').querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.dataset.m === m));
+    try { await api('/api/fans/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: m }) }); } catch (e) { $('#p-msg').textContent = 'Fans: ' + e.message; }
+  };
+  const order = ['off', 'silent', 'normal', 'gaming', 'auto'];
+  $('#plug').querySelectorAll('.opt').forEach(o => o.onclick = () => setMode(o.dataset.m));
+  $('#p-knob').onclick = () => { const cur = P.data?.fans?.mode || 'off'; setMode(order[(order.indexOf(cur) + 1) % order.length]); };
+  $('#p-knob').addEventListener('wheel', e => { e.preventDefault(); const cur = P.data?.fans?.mode || 'off'; const i = Math.max(0, Math.min(4, order.indexOf(cur) + (e.deltaY > 0 ? 1 : -1))); if (order[i] !== cur) { P.data.fans.mode = order[i]; setMode(order[i]); } }, { passive: false });
+  for (const [id, kind] of [['#t-clock', 'clock'], ['#t-fps', 'fps'], ['#t-opt', 'opt']])
+    $(id).onclick = e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); plugToggle(kind, on); };
+  $('#p-quit').onclick = async () => { if (!confirm('Stop G14 Pilot? The laptop\u2019s own fan curve and power limits go back.')) return; try { await api('/api/quit', { method: 'POST' }); } catch {} document.body.innerHTML = '<p style="font:16px Segoe UI;padding:40px">G14 Pilot has stopped. You can close this window.</p>'; };
+  $('#p-watch').onclick = async () => {
+    menu(false);
+    try {
+      if (P.data?.running) await api('/api/monitor/stop', { method: 'POST' });
+      else { const g = prompt('Name for this session (e.g. the game):', 'Manual'); if (g) await api('/api/monitor/start?label=' + encodeURIComponent(g), { method: 'POST' }); }
+    } catch (e) { $('#p-msg').textContent = e.message; }
+  };
+}
+function plugUpdate(d) {
+  P.data = d;
+  const s = d.series || {}, idle = d.idle || {};
+  const cpuT = d.running ? lastOf(s.cpuTemp) : idle.cpuTemp, gpuT = d.running ? lastOf(s.gpuTemp) : idle.gpuTemp;
+  const cpuF = d.running ? lastOf(s.cpuFan) : idle.cpuRpm, gpuF = d.running ? lastOf(s.gpuFan) : idle.gpuRpm;
+  const cc = d.running ? lastOf(s.cpuClock) : null, gc = d.running ? lastOf(s.gpuClock) : null;
+  const ck = d.clock, fps = d.fps;
+  const cpuSt = cpuT == null ? 'no reading' : cpuT >= 95 ? (ck && ck.throttling ? 'throttling' : 'at its limit') : cpuT >= 88 ? (ck && ck.phase === 'holding' ? `held at ${ck.capMhz}` : 'hot') : 'healthy';
+  gaugeSet($('#g-cpu'), cpuT, 30, 100, 88, 95, cpuSt);
+  gaugeSet($('#g-gpu'), gpuT, 30, 95, 80, 87, gpuT == null ? 'no reading' : gpuT >= 87 ? 'hot' : gpuT >= 80 ? 'warm' : 'healthy');
+  // LCD + state
+  const st = d.sonosState || 'waiting';
+  $('#p-game').textContent = d.running ? (d.game || 'Game').replace(/_/g, ' ') : 'Waiting for a game';
+  $('#p-time').textContent = d.running ? clock(d.elapsedSec) : '';
+  $('#p-led').className = 'led ' + (d.running ? 'on' : '');
+  $('#p-sonos').textContent = 'Sonos \u00B7 ' + SONOS_TEXT[st];
+  $('#p-state').textContent = SONOS_TEXT[st];
+  const tl = d.thoughts || [], th = tl[tl.length - 1];
+  $('#p-prev').innerHTML = tl.slice(-3, -1).reverse().map(t => `<div>${esc(t.time)}  ${esc(t.text)}</div>`).join('');
+  typeThought(th ? th.text : d.running ? 'Watching the game and the temperatures.' : 'Waiting for a game. When one starts I\u2019ll load what I\u2019ve learned about it.');
+  // wave
+  if (d.running) {
+    const c = wavePath(s.t, s.cpuTemp, 40, 100, 600, 150);
+    $('#w-cpu').setAttribute('d', c); $('#w-gpu').setAttribute('d', wavePath(s.t, s.gpuTemp, 40, 100, 600, 150));
+    $('#w-cpuf').setAttribute('d', c ? c + 'L600 150L0 150Z' : '');
+  } else { const flat = 'M0 120L600 120'; $('#w-cpu').setAttribute('d', flat); $('#w-gpu').setAttribute('d', 'M0 135L600 135'); $('#w-cpuf').setAttribute('d', ''); }
+  // big numbers
+  const big = (v, l, c) => `<div class="${c || ''}"><b class="num">${v}</b><span class="lbl">${l}</span></div>`;
+  $('#p-big').innerHTML = fps && fps.state === 'capturing' && fps.avgFps > 0
+    ? big(Math.round(fps.avgFps), 'fps') + big(Math.round(fps.low1Fps), '1% low', fps.low1Fps < fps.avgFps * .5 ? 'w' : 'g') + big(fps.stuttersPer10Min, 'stutters / 10 min', fps.stuttersPer10Min >= 10 ? 'w' : '')
+    : big(cc ?? '–', 'CPU MHz') + big(gc ?? '–', 'GPU MHz') + big(d.running ? (lastOf(s.cpuUtil) ?? '–') + '<small style="font-size:18px">%</small>' : '–', 'CPU load');
+  // headroom
+  const hr = cpuT == null ? 0 : Math.max(0, Math.min(1, (95 - cpuT) / 35));
+  const bar = $('#p-hr'); bar.style.width = (hr * 100).toFixed(0) + '%';
+  bar.style.background = hr < .15 ? 'linear-gradient(90deg,#ff8a3d,#ff5a6a)' : hr < .3 ? 'linear-gradient(90deg,#ffb547,#ffd27a)' : '';
+  $('#p-hr-t').textContent = cpuT == null ? '' : cpuT >= 95 ? 'at the limit' : `${95 - cpuT}\u00B0C to spare`;
+  // fans
+  const f = d.fans;
+  if (f) {
+    $('#p-dot').style.transform = `rotate(${P.fanAngles[f.mode] ?? -135}deg)`;
+    $('#plug').querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.dataset.m === f.mode));
+  }
+  $('#p-rpm').textContent = cpuF != null ? `${cpuF} \u00B7 ${gpuF ?? '–'} rpm` : '';
+  // toggles
+  const set = (id, on, dis) => { const b = $(id); if (document.activeElement !== b) b.classList.toggle('on', !!on); b.disabled = !!dis; };
+  set('#t-clock', ck && ck.enabled, !ck || !ck.available || ck.ignored);
+  set('#t-fps', fps && fps.state !== 'off', !fps || fps.state === 'unavailable');
+  if (P.opt === undefined) { P.opt = null; api('/api/optimiser').then(o => { P.opt = !!o.enabled; }).catch(() => {}); }
+  if (P.opt !== null) set('#t-opt', P.opt);
+  // meters
+  const m = (id, v, max) => { $('#m-' + id).style.height = v == null ? '0' : Math.min(100, v / max * 100).toFixed(0) + '%'; $('#mv-' + id).textContent = v == null ? '–' : v; };
+  m('cc', cc, 4600); m('gc', gc, 2000); m('cf', cpuF, 7500); m('gf', gpuF, 7500);
+  // footer: the one thing worth knowing
+  const ins = (d.insights || []).find(x => x.severity === 'warn' || x.severity === 'bad') || (d.insights || [])[0];
+  const foot = $('#plug .foot');
+  foot.classList.toggle('warn', !!ins && ins.severity !== 'info');
+  $('#p-fled').className = 'led ' + (ins ? (ins.severity === 'info' ? 'act' : 'warn') : d.running ? 'on' : '');
+  $('#p-msg').textContent = ins ? `${ins.title}: ${ins.detail}` : d.running ? 'All good. Fan curves, sessions and pro settings are in the menu.' : 'Menu (top right) has fan curves, sessions, game profiles and the pro settings.';
+  $('#p-watch').firstChild.textContent = d.running ? 'Stop watching' : 'Watch now';
+}
+async function plugView(token) {
+  document.body.classList.add('plugin');
+  plugBuild();
+  const tick = async () => {
+    if (token !== view) return;
+    try { plugUpdate(await api('/api/live?window=300')); } catch {}
+  };
+  await tick();
+  timer = setInterval(tick, 1000);
+}
+
 function route() {
   clearInterval(timer);
   const token = ++view;
-  const h = location.hash || '#/live';
-  $('#nav-live').classList.toggle('active', h.startsWith('#/live'));
+  const h = location.hash || '#/';
+  document.body.classList.remove('plugin');
+  $('#nav-live').classList.toggle('active', h.startsWith('#/detail'));
   $('#nav-fans').classList.toggle('active', h.startsWith('#/fans'));
   $('#nav-sessions').classList.toggle('active', h.startsWith('#/session'));
   $('#nav-profiles').classList.toggle('active', h.startsWith('#/profiles'));
@@ -1365,7 +1715,8 @@ function route() {
   else if (h.startsWith('#/profiles')) profilesView(token);
   else if (h.startsWith('#/sessions')) sessionsView(token);
   else if (h.startsWith('#/session/')) sessionView(token, decodeURIComponent(h.slice(10)));
-  else liveView(token);
+  else if (h.startsWith('#/detail')) liveView(token);
+  else plugView(token);
 }
 window.addEventListener('hashchange', route);
 $('#quit').onclick = async () => {

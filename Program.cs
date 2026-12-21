@@ -384,7 +384,7 @@ static class Program
             {
                 string profile = Path.Combine(DataDir, "ui-profile");
                 Process.Start(new ProcessStartInfo(browser,
-                    $"--app={url} --window-size=1360,900 --user-data-dir=\"{profile}\" --no-first-run --no-default-browser-check")
+                    $"--app={url} --window-size=1280,820 --user-data-dir=\"{profile}\" --no-first-run --no-default-browser-check")
                 { UseShellExecute = false });
                 return;
             }
