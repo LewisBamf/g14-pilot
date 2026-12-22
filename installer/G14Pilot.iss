@@ -1,6 +1,6 @@
 ; Inno Setup script for G14 Pilot. Build with build.ps1 (or open this in the Inno Setup compiler after running dotnet publish).
 #define AppName "G14 Pilot"
-#define AppVersion "0.9.0"
+#define AppVersion "0.9.1"
 #define AppExe "G14Pilot.exe"
 
 [Setup]

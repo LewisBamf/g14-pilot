@@ -14,7 +14,7 @@ It is made to be **simple to use, easy to learn and deep when you want it to be*
 ## 1. Download and install
 
 1. Open this repository on GitHub and click **Releases** (right-hand side on a computer, or under the repo name on a phone).
-   Open the newest one, **G14 Pilot v0.9.0** (the number goes up with each version).
+   Open the newest one, **G14 Pilot v0.9.1** (the number goes up with each version).
 2. Under **Assets**, download **`G14Pilot-Setup.exe`**.
    *This repository is private, so you need to be signed in to GitHub on the computer you download with.*
 3. Double-click the file on your G14.
@@ -33,7 +33,7 @@ One screen, no scrolling, and it resizes to fit any window. The **moon/sun butto
 
 | What you see | What it means |
 |---|---|
-| **Two big knobs: CPU and GPU temperature** | The ring glows blue/green when cool, amber when warm and red when hot. Small marks show where the temperature started, its average, and the recent worst, so a glance tells you if something is off. |
+| **Two big knobs: CPU and GPU temperature** | The ring is teal when cool, amber when warm and red when hot. Small marks show where the temperature started, its average, and the recent worst, so a glance tells you if something is off. |
 | **The glass screen in the middle** | What Sonos is thinking, in plain words (the latest line plus the two before it), a glowing 5-minute temperature trace, and big readouts: **fps, 1% low and stutters** while a game runs (or clock and load when it isn't). |
 | **Thermal headroom bar** | How many degrees you have to spare before the CPU starts holding back. |
 | **Fan knob** | **Stock** (the laptop's own curve), **Silent**, **Normal**, **Gaming** or **Auto**. Click a label, click the knob to step through, or scroll on it. |
@@ -52,7 +52,7 @@ That is all you need day to day. Leave it running, play your games, and glance a
 - **Game profiles**: per-game settings, what Sonos learned, and **Add a game** (choose the game's `.exe`). About 30 popular games are recognised automatically.
 - **Sonos settings**: the power-tuning switch and self-test, steady clock, frame-rate capture, optimiser, the **Vanguard check** and **Create diagnostics file**.
 
-"◀ Pilot" at the top of any page takes you back to the main screen.
+"◀ G14 PILOT" at the top of any page takes you back to the main screen.
 
 ## 4. Getting the most out of it (first week)
 
@@ -160,13 +160,20 @@ Licence: GPL-3.0 (see `LICENSE` and `NOTICE.md`).
 
 ## Version history
 
+### v0.9.1
+
+- **One look everywhere.** Every menu page now uses the same panels, switches, screens and type as the main screen, in both light and dark.
+- **New colours.** Dark is slate grey with teal; light is a softer cream with darker text. Teal means fine or active, amber getting hot, red at the limit.
+- **Less reading.** Long explanations on the Sonos page are folded under "How it works".
+- The main screen no longer says "All good" while the CPU is being held back by heat.
+
 ### v0.9
 - **One screen, like an audio plugin.** The main window is now a single faceplate that never scrolls: CPU and GPU temperature knobs, a glass screen with what Sonos is
   thinking, a glowing 5-minute temperature trace and fps / 1% low / stutters, a thermal-headroom bar, a fan-mode knob (click a label, click the knob to step, or scroll on it),
   three switches (steady clock, frame rate, optimiser) and level meters for clocks and fans. It scales to any window size.
 - **Light and dark.** The moon button switches between a brushed-aluminium light faceplate and a dark one; your choice is remembered.
 - **Pro settings are hidden.** The menu button holds the detail pages (live details, fan curves, sessions, game profiles, Sonos settings, diagnostics) plus watch-by-hand and quit.
-  Those pages are unchanged and stay dark for now; "◀ Pilot" goes back.
+  "◀ G14 PILOT" goes back.
 - **Downloads from GitHub.** Every push builds the installer on GitHub and attaches it to a Release named after the version.
 
 ### v0.8.5
