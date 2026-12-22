@@ -9,8 +9,8 @@ using G14Pilot.Web;
 namespace G14Pilot.Service;
 
 /// <summary>
-/// Background loop: waits for a game (or a manual "monitor now"), reads sensors, logs and diagnoses.
-/// READ-ONLY with respect to the hardware.
+/// Background loop: waits for a game (or a manual "monitor now"), reads sensors, logs and diagnoses, and tells the parts that
+/// change things (power, clocks, fans, optimiser) when a game starts and ends.
 /// </summary>
 public sealed class PilotService
 {
@@ -59,6 +59,7 @@ public sealed class PilotService
                 }
             }
 
+            TickBattery();
             if (now >= _nextDetect)
             {
                 _detected = now < _suppressUntil ? null : _detector.Detect();
@@ -70,6 +71,7 @@ public sealed class PilotService
                     Fans?.SetGuard(gameGuard, now);
                     _guardNow = gameGuard;
                     Clock?.SetGuard(gameGuard);
+                    Gpu?.SetGuard(gameGuard);
                     try { Fps?.SetGuard(gameGuard); Fps?.Tick(); } catch { }
                     NoteGuard(guard);
                 }
@@ -87,11 +89,15 @@ public sealed class PilotService
                         _session = new GameSession(_logDir, game, now, _t, _echo, _verbose, SafeSettings());
                         Thoughts.Add("info", $"{Pretty(_session.Game)} detected. Starting to watch it.", now);
                         Insights?.BeginSession(now);
-                        _control.BeginSession(_session.Game, Record);
-                        try { Clock?.Begin(_session.Game, _control.ResolveProfile(_session.Game).AllowKernel, _guardNow, now); } catch { }
+                        Crash?.SessionStarted(_session.Game, now);
+                        _report = null; _sessionOnBattery = _onBattery;
+                        bool allowed = _control.ResolveProfile(_session.Game).AllowKernel;
+                        if (!_onBattery) _control.BeginSession(_session.Game, Record);     // unplugged: the laptop's own battery limits apply, nothing to tune
+                        try { Clock?.Begin(_session.Game, allowed, _guardNow, now); } catch { }
+                        try { Gpu?.Begin(_session.Game, allowed && !_onBattery, _guardNow, now); } catch { }
                         try { Fps?.Begin(Sonos is null ? new[] { _session.Game } : Sonos.ProcessNamesFor(_session.Game, _detector.Known()).ToList(), _guardNow); } catch { }
                         Sonos?.Begin(_session.Game, Sonos.ProcessNamesFor(_session.Game, _detector.Known()),
-                            _control.ResolveProfile(_session.Game).AllowKernel, _control.Profiles, Record);
+                            allowed, _control.Profiles, Record);
                     }
                 }
                 else if (_session is not null && (now - _lastSeen).TotalSeconds > 15)
@@ -124,6 +130,7 @@ public sealed class PilotService
                         var (cp, gp) = Fans?.CommandedPct() ?? (-1, -1);
                         Insights?.Observe(reading, cp, gp, Fans?.Config.HeatSoakCpuC ?? 88, Fans?.Config.HeatSoakAdvice ?? true, reading.Time);
                         Clock?.Observe(reading);
+                        Gpu?.Observe(reading);
                     }
                     catch { /* fan/insight problems must never stop the logger */ }
                 }
@@ -135,6 +142,7 @@ public sealed class PilotService
         Sonos?.End(null);
         try { Fans?.Dispose(); } catch { }   // laptop's own fan curve goes back
         try { Clock?.Release(); } catch { }  // and no clock cap is left behind
+        try { Gpu?.Release(); } catch { }
         try { Fps?.Dispose(); } catch { }
         _control.Dispose();   // restores the normal CPU limits if anything is still changed
     }
@@ -143,7 +151,9 @@ public sealed class PilotService
     void EndSession()
     {
         if (_session is null) return;
+        int powerW = _control.Status().LimitW, gpuCap = Gpu?.CapMhz ?? 0;
         _control.OnSessionEnd(Record);
+        Crash?.SessionEnded();
         Sonos?.End(Record);
         int cap = Clock?.Status().CapMhz ?? 0;
         try { Clock?.End(_session.Game, DateTime.Now); } catch { }   // takes the clock cap off, then learns from the session
@@ -151,7 +161,16 @@ public sealed class PilotService
         try { fps = Fps?.End(); } catch { }
         if (fps is { Frames: > 1000 })
             Thoughts.Add("info", $"{Pretty(_session.Game)}: {fps.SessionAvgFps:0} fps average, 1% low {fps.SessionLow1Fps:0}, {fps.SessionStutters} stutters.");
-        Insights?.EndSession(_session.Game, DateTime.Now, fps, cap);
+        try { Gpu?.End(fps is { Frames: > 1000 } ? fps.SessionAvgFps : 0); } catch { }
+        var rec = Insights?.EndSession(_session.Game, DateTime.Now, fps, r =>
+        {
+            r.OnBattery = _sessionOnBattery;
+            if (cap > 0) r.ClockCapMhz = cap;
+            if (gpuCap > 0) r.GpuCapMhz = gpuCap;
+            if (powerW > 0) r.PowerW = powerW;
+            r.FanMode = Fans?.Config.Mode;
+        });
+        if (rec is not null) { _report = ReportCard.Build(rec, Insights!.History); _reportAt = DateTime.Now; }
         Thoughts.Add("info", $"{Pretty(_session.Game)} closed. Everything put back to normal.");
         _session.Dispose();
         _session = null;
@@ -159,11 +178,131 @@ public sealed class PilotService
 
     public ControlService Control => _control;
 
+    // ------------------------------------------------------------------ battery mode
+
+    bool _onBattery, _sessionOnBattery;
+    int _batteryPct = -1;
+
+    /// <summary>
+    /// Unplugged: quieter fans and a lower CPU ceiling, but only ever switched on between games.
+    /// Plugging back in only gives speed back, so that happens straight away.
+    /// </summary>
+    void TickBattery()
+    {
+        var (unplugged, pct) = PowerSource.Read();
+        lock (_gate)
+        {
+            _batteryPct = pct;
+            if (unplugged && _session is not null && !_sessionOnBattery)
+            {
+                _sessionOnBattery = true;      // half the session was unplugged: don't let anything learn from it
+                _control.SkipLearning(); Clock?.SkipLearning(); Gpu?.SkipLearning();
+            }
+            bool want = unplugged && Battery is { Enabled: true };
+            if (want == _onBattery || (want && _session is not null)) return;
+            _onBattery = want;
+            if (Fans is not null) Fans.OnBattery = want;
+            Clock?.SetBattery(want);
+            Thoughts.Add(want ? "act" : "info", want ? "Running on battery, so I'm keeping things quiet and cool." : "Plugged in again. Full speed is back.");
+        }
+    }
+
+    public BatteryStatus? BatteryNow() => Battery is null ? null : new(Battery.Enabled, PowerSource.Read().OnBattery, _batteryPct, _onBattery);
+
+    // ------------------------------------------------------------------ report card
+
+    ReportDto? _report;
+    DateTime _reportAt;
+    public void DismissReport() { lock (_gate) _report = null; }
+
+    /// <summary>The latest report card for every game played, newest first.</summary>
+    public List<ReportDto> Reports()
+    {
+        var h = Insights?.History ?? Array.Empty<SessionRecord>();
+        return h.GroupBy(x => x.Game, StringComparer.OrdinalIgnoreCase).Select(g => ReportCard.Build(g.Last(), h)).OrderByDescending(r => r.Date).ToList();
+    }
+
+    // ------------------------------------------------------------------ back to stock
+
+    /// <summary>What was switched on before "Back to stock", so it can all be switched on again with one click.</summary>
+    sealed class StockMemory { public string FanMode { get; set; } = "off"; public bool Power { get; set; } public bool Clock { get; set; } public bool Gpu { get; set; } public bool Optimiser { get; set; } public bool Battery { get; set; } }
+    public string? StockPath { get; set; }
+    public bool IsStock => StockPath is not null && File.Exists(StockPath);
+
+    /// <summary>The panic button: everything G14 Pilot changes goes back to how the laptop came, and stays that way until <see cref="LeaveStock"/>.</summary>
+    public (bool Ok, string Message) BackToStock()
+    {
+        lock (_gate)
+        {
+            if (StockPath is not null && !IsStock)
+            {
+                var m = new StockMemory
+                {
+                    FanMode = Fans?.Config.Mode ?? "off", Power = _control.Status().Config.Mode == ControlMode.Live, Clock = Clock?.Enabled ?? false,
+                    Gpu = Gpu?.Enabled ?? false, Optimiser = Sonos?.Config.Enabled ?? false, Battery = Battery?.Enabled ?? false,
+                };
+                try { Disk.WriteAtomic(StockPath, System.Text.Json.JsonSerializer.Serialize(m, ControlConfig.Json)); } catch { }
+            }
+            // Each step stands alone: one failing must not stop the rest.
+            bool ok = true;
+            void Step(Action a) { try { a(); } catch { ok = false; } }
+            Step(() => { if (!_control.KillSwitch().ok) ok = false; });
+            Step(() => Clock?.SetEnabled(false));
+            Step(() => Gpu?.SetEnabled(false));
+            Step(() => Fans?.SetMode("off", DateTime.Now));
+            Step(() => { Sonos?.End(Record); SetOptimiser(false); });
+            Step(() => { Battery?.SetEnabled(false); _onBattery = false; if (Fans is not null) Fans.OnBattery = false; Clock?.SetBattery(false); });
+            string msg = ok ? "Everything is back to stock. Sonos stays off until you switch it back on."
+                            : "Most things are back to stock, but one setting couldn't be confirmed. Restart the laptop to be sure.";
+            Thoughts.Add(ok ? "act" : "warn", msg);
+            return (ok, msg);
+        }
+    }
+
+    public (bool Ok, string Message) LeaveStock()
+    {
+        lock (_gate)
+        {
+            if (!IsStock) return (true, "Nothing to switch back on.");
+            StockMemory? m = null;
+            try { m = System.Text.Json.JsonSerializer.Deserialize<StockMemory>(File.ReadAllText(StockPath!), ControlConfig.Json); } catch { }
+            try { File.Delete(StockPath!); } catch { }
+            if (m is null) return (false, "Couldn't read what was on before, so switch on what you want from the main screen.");
+            Fans?.SetMode(m.FanMode, DateTime.Now);
+            Clock?.SetEnabled(m.Clock);
+            Gpu?.SetEnabled(m.Gpu);
+            Battery?.SetEnabled(m.Battery);
+            if (m.Optimiser) SetOptimiser(true);
+            string extra = "";
+            if (m.Power)
+            {
+                var cfg = System.Text.Json.JsonSerializer.Deserialize<ControlConfig>(System.Text.Json.JsonSerializer.Serialize(_control.Status().Config, ControlConfig.Json), ControlConfig.Json)!;
+                cfg.Mode = ControlMode.Live;
+                if (!_control.Update(cfg).ok) extra = " Power tuning needs its self-test again (Sonos page).";
+            }
+            Thoughts.Add("act", "Sonos is back on, with the settings you had before.");
+            return (true, "Sonos is back on." + extra);
+        }
+    }
+
+    void SetOptimiser(bool on)
+    {
+        if (Sonos is null || Sonos.Config.Enabled == on) return;
+        var cfg = System.Text.Json.JsonSerializer.Deserialize<G14Pilot.Optimiser.OptimiserConfig>(System.Text.Json.JsonSerializer.Serialize(Sonos.Config, ControlConfig.Json), ControlConfig.Json)!;
+        cfg.Enabled = on;
+        Sonos.Update(cfg);
+    }
+
     /// <summary>Fan curves (Silent / Normal / Gaming). Optional; set after construction.</summary>
     public FanManager? Fans { get; set; }
     public InsightEngine? Insights { get; set; }
     /// <summary>Holds a steady CPU clock in games that boost and fall. Optional; set after construction.</summary>
     public ClockManager? Clock { get; set; }
+    /// <summary>GPU clock cap for games where only the CPU is hot. Optional; set after construction.</summary>
+    public G14Pilot.Gpu.GpuManager? Gpu { get; set; }
+    public PowerSource? Battery { get; set; }
+    public CrashWatch? Crash { get; set; }
+    public Updater? Updates { get; set; }
     /// <summary>Frame-rate capture (PresentMon). Optional; set after construction.</summary>
     public G14Pilot.Fps.FpsMonitor? Fps { get; set; }
     /// <summary>Latest CPU clock read (for the simulated frame source).</summary>
@@ -224,29 +363,38 @@ public sealed class PilotService
     static string SessionNameOrDefault(string label) =>
         string.IsNullOrWhiteSpace(label) ? "Manual" : label.Trim();
 
-    public LiveDto Snapshot(int windowSec)
+    /// <summary>Everything the dashboard shows. <paramref name="lite"/> leaves out what only the Live details page needs (that page is the expensive one).</summary>
+    public LiveDto Snapshot(int windowSec, bool lite = false)
     {
         windowSec = Math.Clamp(windowSec, 30, 1200);
         lock (_gate)
         {
             var s = _session;
-            if (s is null)
-                return new LiveDto(false, null, null, null, 0, new SeriesDto(), new(), new(), _sensors.Describe(), new(), new(), _control.Status(), new(),
-                    Fans?.Status(DateTime.Now, false), IdleReading(), ThoughtList(), InsightList(), SonosState(false), Clock?.Status(), Fps?.Snapshot());
-
+            var dto = new LiveDto
+            {
+                Running = s is not null, Control = _control.Status(), Fans = Fans?.Status(DateTime.Now, s is not null), Idle = IdleReading(),
+                Thoughts = ThoughtList(), Insights = InsightList(), SonosState = SonosState(s is not null), Clock = Clock?.Status(), Fps = Fps?.Snapshot(),
+                Gpu = Gpu?.Status(), Battery = BatteryNow(), Stock = IsStock, Update = Updates?.Status(),
+                Report = s is null && _report is not null && DateTime.Now - _reportAt < TimeSpan.FromMinutes(30) ? _report : null,
+                Sensors = lite ? "" : _sensors.Describe(),
+            };
+            if (s is null) return dto;
             var rows = s.Recent(windowSec);
-            double elapsed = s.Latest is { } l ? (l.Time - s.Start).TotalSeconds : 0;
-            return new LiveDto(
-                true, s.Id, s.Game, s.Start, Math.Round(elapsed),
-                SeriesDto.From(rows, s.Start),
-                s.Findings.Select(f => FindingDto.From(f, s.Start)).ToList(),
-                s.Active.Select(f => FindingDto.From(f, s.Start)).ToList(),
-                _sensors.Describe(),
-                Dials.Build(s, _t),
-                Advisor.From(s.Stats()).Select(x => new SuggestionDto(x.Severity, x.Title, x.Detail)).ToList(),
-                _control.Status(),
-                s.Actions.Select(a => new ActionDto(Math.Round((a.Time - s.Start).TotalSeconds, 1), a.Kind, a.FromW, a.ToW, a.Reason)).ToList(),
-                Fans?.Status(DateTime.Now, true), IdleReading(), ThoughtList(), InsightList(), SonosState(true), Clock?.Status(), Fps?.Snapshot());
+            dto = dto with
+            {
+                SessionId = s.Id, Game = s.Game, Start = s.Start,
+                ElapsedSec = s.Latest is { } l ? Math.Round((l.Time - s.Start).TotalSeconds) : 0,
+                Series = lite ? SeriesDto.Lite(rows, s.Start) : SeriesDto.From(rows, s.Start),
+            };
+            if (lite) return dto;
+            return dto with
+            {
+                Findings = s.Findings.Select(f => FindingDto.From(f, s.Start)).ToList(),
+                Active = s.Active.Select(f => FindingDto.From(f, s.Start)).ToList(),
+                Dials = Dials.Build(s, _t),
+                Suggestions = Advisor.From(s.Stats()).Select(x => new SuggestionDto(x.Severity, x.Title, x.Detail)).ToList(),
+                Actions = s.Actions.Select(a => new ActionDto(Math.Round((a.Time - s.Start).TotalSeconds, 1), a.Kind, a.FromW, a.ToW, a.Reason)).ToList(),
+            };
         }
     }
 
@@ -260,8 +408,12 @@ public sealed class PilotService
     List<ThoughtDto> ThoughtList() =>
         Thoughts.Recent(14).Select(t => new ThoughtDto(t.Time.ToString("HH:mm:ss"), t.Kind, t.Text)).ToList();
 
-    List<InsightDto> InsightList() =>
-        (Insights?.Current() ?? new()).Select(i => new InsightDto(i.Id, i.Kind, i.Severity, i.Title, i.Detail)).ToList();
+    List<InsightDto> InsightList()
+    {
+        var list = (Insights?.Current() ?? new()).Select(i => new InsightDto(i.Id, i.Kind, i.Severity, i.Title, i.Detail)).ToList();
+        if (Crash?.Latest is { Dismissed: false } c) list.Insert(0, new InsightDto("crash", "crash", "warn", "The PC went down mid-game", c.What + " " + c.Done));
+        return list;
+    }
 
     /// <summary>waiting / watching / acting / warn: drives the glow colour of the "thinking" box.</summary>
     string SonosState(bool inSession)

@@ -32,12 +32,14 @@ public sealed class ClockWatch
     readonly List<double> _dipTimes = new();
     int _dips;
     float _lastT;
+    ClockStats? _cached;
+    int _cachedAt;
 
     public void Begin(DateTime now)
     {
         lock (_lock)
         {
-            _s.Clear(); _dipTimes.Clear();
+            _s.Clear(); _dipTimes.Clear(); _cached = null;
             _start = now; _nextEval = 0; _best = _now = 0; _lossOn = _inDip = false; _dips = 0; _lastT = 0;
         }
     }
@@ -106,15 +108,22 @@ public sealed class ClockWatch
     {
         lock (_lock)
         {
-            var busy = _s.Where(x => x.t >= WarmupSec && x.util >= BusyUtil).ToList();
-            double minutes = busy.Count == 0 ? 0 : (_s[^1].t - WarmupSec) / 60.0;
-            if (busy.Count == 0) return new ClockStats(0, 0, 0, 0, 0, 0, 0, 0, _dips);
-            var clocks = busy.Select(x => x.clock).OrderBy(x => x).ToList();
-            var temps = busy.Select(x => x.temp).Where(x => x > 0).OrderBy(x => x).ToList();
-            int P(List<int> v, double p) => v.Count == 0 ? 0 : v[(int)(p * (v.Count - 1))];
-            return new ClockStats(busy.Count, Math.Round(minutes, 1), P(clocks, 0.5), (int)Math.Round(clocks.Average()), P(clocks, 0.1), P(clocks, 0.9),
-                P(clocks, 0.9) - P(clocks, 0.1), P(temps, 0.9), _dips);
+            if (_cached is not null && _s.Count > 0 && _s.Count - _cachedAt < 5) return _cached;   // this sorts the whole session, so not on every screen refresh
+            _cachedAt = _s.Count;
+            return _cached = Compute();
         }
+    }
+
+    ClockStats Compute()
+    {
+        var busy = _s.Where(x => x.t >= WarmupSec && x.util >= BusyUtil).ToList();
+        double minutes = busy.Count == 0 ? 0 : (_s[^1].t - WarmupSec) / 60.0;
+        if (busy.Count == 0) return new ClockStats(0, 0, 0, 0, 0, 0, 0, 0, _dips);
+        var clocks = busy.Select(x => x.clock).OrderBy(x => x).ToList();
+        var temps = busy.Select(x => x.temp).Where(x => x > 0).OrderBy(x => x).ToList();
+        int P(List<int> v, double p) => v.Count == 0 ? 0 : v[(int)(p * (v.Count - 1))];
+        return new ClockStats(busy.Count, Math.Round(minutes, 1), P(clocks, 0.5), (int)Math.Round(clocks.Average()), P(clocks, 0.1), P(clocks, 0.9),
+            P(clocks, 0.9) - P(clocks, 0.1), P(temps, 0.9), _dips);
     }
 
     /// <summary>Busy clock samples (after warm-up) that are more than <paramref name="slack"/> MHz above a limit: a way to see whether a cap is being obeyed.</summary>

@@ -23,6 +23,20 @@ public sealed class SeriesDto
     static int? N(int v) => v == Reading.NA ? null : v;
     static double? W(int mw) => mw == Reading.NA ? null : Math.Round(mw / 1000.0, 1);
 
+    /// <summary>For the main screen: a thinned temperature trace, and just the latest value of everything else.</summary>
+    public static SeriesDto Lite(IReadOnlyList<Reading> rows, DateTime t0)
+    {
+        if (rows.Count == 0) return new();
+        var s = From(new[] { rows[^1] }, t0);
+        s.T.Clear(); s.CpuTemp.Clear(); s.GpuTemp.Clear();
+        int stride = Math.Max(1, (rows.Count + 119) / 120);
+        for (int i = (rows.Count - 1) % stride; i < rows.Count; i += stride)      // counted from the end, so the newest reading is always in
+        {
+            s.T.Add(Math.Round((rows[i].Time - t0).TotalSeconds, 1)); s.CpuTemp.Add(N(rows[i].CpuTempC)); s.GpuTemp.Add(N(rows[i].GpuTempC));
+        }
+        return s;
+    }
+
     public static SeriesDto From(IReadOnlyList<Reading> rows, DateTime t0, int maxPoints = 1200)
     {
         var s = new SeriesDto();
@@ -56,27 +70,35 @@ public sealed record FindingDto(double T, string Rule, string Severity, string M
         new(Math.Round((f.Time - t0).TotalSeconds, 1), f.Rule, f.Severity.ToString().ToLowerInvariant(), f.Message);
 }
 
-public sealed record LiveDto(
-    bool Running,
-    string? SessionId,
-    string? Game,
-    DateTime? Start,
-    double ElapsedSec,
-    SeriesDto Series,
-    List<FindingDto> Findings,
-    List<FindingDto> Active,
-    string Sensors,
-    List<DialDto> Dials,
-    List<SuggestionDto> Suggestions,
-    G14Pilot.Control.ControlStatus Control,
-    List<ActionDto> Actions,
-    G14Pilot.Fans.FanStatus? Fans,
-    IdleDto? Idle,
-    List<ThoughtDto> Thoughts,
-    List<InsightDto> Insights,
-    string SonosState,
-    G14Pilot.Clocks.ClockStatus? Clock = null,
-    G14Pilot.Fps.FpsSnapshot? Fps = null);
+public sealed record LiveDto
+{
+    public bool Running { get; init; }
+    public string? SessionId { get; init; }
+    public string? Game { get; init; }
+    public DateTime? Start { get; init; }
+    public double ElapsedSec { get; init; }
+    public SeriesDto Series { get; init; } = new();
+    public List<FindingDto> Findings { get; init; } = new();
+    public List<FindingDto> Active { get; init; } = new();
+    public string Sensors { get; init; } = "";
+    public List<DialDto> Dials { get; init; } = new();
+    public List<SuggestionDto> Suggestions { get; init; } = new();
+    public G14Pilot.Control.ControlStatus? Control { get; init; }
+    public List<ActionDto> Actions { get; init; } = new();
+    public G14Pilot.Fans.FanStatus? Fans { get; init; }
+    public IdleDto? Idle { get; init; }
+    public List<ThoughtDto> Thoughts { get; init; } = new();
+    public List<InsightDto> Insights { get; init; } = new();
+    public string SonosState { get; init; } = "waiting";
+    public G14Pilot.Clocks.ClockStatus? Clock { get; init; }
+    public G14Pilot.Fps.FpsSnapshot? Fps { get; init; }
+    public G14Pilot.Gpu.GpuStatus? Gpu { get; init; }
+    public G14Pilot.Service.BatteryStatus? Battery { get; init; }
+    /// <summary>"Back to stock" was pressed and nothing has been switched back on yet.</summary>
+    public bool Stock { get; init; }
+    public G14Pilot.Service.ReportDto? Report { get; init; }
+    public G14Pilot.Service.UpdateStatus? Update { get; init; }
+}
 
 public sealed record ThoughtDto(string Time, string Kind, string Text);
 public sealed record InsightDto(string Id, string Kind, string Severity, string Title, string Detail);

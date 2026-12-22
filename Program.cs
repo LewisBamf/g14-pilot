@@ -81,6 +81,7 @@ static class Program
         if (args.Contains("--sim-clock")) return Clocks.ClockSelfCheck.Run();
         if (args.Contains("--sim-guard")) return Control.GuardSelfCheck.Run();
         if (args.Contains("--sim-fps")) return Fps.FpsSelfCheck.Run();
+        if (args.Contains("--sim-new")) return Service.FeatureSelfCheck.Run();
         if (args.Contains("--vanguard")) { var v = Control.VanguardCheck.Run(); Console.WriteLine(v.Verdict); foreach (var a in v.Advice) Console.WriteLine(" - " + a); Console.WriteLine($"vgk: {v.Vgk}, vgc: {v.Vgc}, PawnIO: {v.PawnIo}, Riot Client open: {v.RiotClientOpen}, Valorant running: {v.ValorantRunning}"); return 0; }
 
         if (args.Contains("--probe"))
@@ -146,7 +147,7 @@ static class Program
 
         var detector = new GameDetector(config.Games);
         var power = Control.PowerBackend.Choose(DataDir, fake);
-        var control = new Control.ControlService(power, DataDir);
+        var control = new Control.ControlService(power, DataDir, Service.CrashWatch.ReadWindowsLog);
         var service = new PilotService(sensors, detector, logDir, thresholds, interval, echo: true, verbose, control);
         var thoughts = new Service.SonosThoughts();
         service.Thoughts = thoughts;
@@ -161,6 +162,15 @@ static class Program
         Clocks.IClockLimiter clockHw = fake ? new Clocks.SimulatedClock() : new Clocks.PowerPlanClock(DataDir);
         var clock = new Clocks.ClockManager(clockHw, service.Insights.Clock, DataDir, (k, t) => thoughts.Add(k, t));
         service.Clock = clock;
+        Gpu.IGpuLimiter gpuHw = fake ? new Gpu.SimulatedGpuLimiter() : new Gpu.NvidiaSmi(DataDir);
+        var gpu = new Gpu.GpuManager(gpuHw, DataDir, (k, t) => thoughts.Add(k, t));
+        service.Gpu = gpu;
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { gpu.Release(); } catch { } };
+        service.Battery = new Service.PowerSource(DataDir);
+        service.StockPath = Path.Combine(DataDir, "stock.json");
+        service.Crash = new Service.CrashWatch(DataDir);
+        if (service.Crash.CheckAtStart(Control.CrashCheck.Uptime(), DateTime.Now, Service.CrashWatch.ReadWindowsLog, control.UndervoltedAtCrash.Contains) is { } crash)
+            thoughts.Add("warn", crash.What + " " + crash.Done);
         Fps.IFrameSource frames = fake ? new Fps.SimulatedFrameSource(() => service.LastCpuClock) : new Fps.PresentMonSource();
         service.Fps = new Fps.FpsMonitor(frames, DataDir);
         AppDomain.CurrentDomain.ProcessExit += (_, _) => { try { service.Fps.Dispose(); } catch { } };
@@ -169,6 +179,10 @@ static class Program
         service.Sonos = new Optimiser.OptimiserService(DataDir, OperatingSystem.IsWindows() && !fake ? new Optimiser.WindowsSettings() : new Optimiser.MemorySettings());
         if (forcedGame is not null) service.StartManual(forcedGame);
         service.OnGameAdded = (proc, label) => PilotConfigFile.AddGame(DataDir, proc, label);
+
+        using var updates = new Service.Updater(DataDir, () => service.ActiveId is not null, (k, t) => thoughts.Add(k, t));
+        service.Updates = updates;
+        if (!fake) updates.StartSchedule();
 
         using var cts = new CancellationTokenSource();
         Console.CancelKeyPress += (_, e) => { e.Cancel = true; cts.Cancel(); };
@@ -225,6 +239,7 @@ static class Program
                 cfg.Enabled = on;
                 service.Sonos.Update(cfg);
             },
+            BackToStock = () => tray()?.Balloon("G14 Pilot", service.BackToStock().Message),
             Open = open,
             Quit = quit,
         };
@@ -361,6 +376,13 @@ static class Program
             http.Send(req);
         }
         catch { /* not running */ }
+        // Wait until it has really gone (it puts every setting back first), so an installer can replace the file.
+        for (int i = 0; i < 80; i++)
+        {
+            try { if (!Mutex.TryOpenExisting("Local\\G14Pilot.SingleInstance", out var m)) break; m.Dispose(); }
+            catch (UnauthorizedAccessException) { /* still there, running as administrator */ }
+            Thread.Sleep(250);
+        }
         return 0;
     }
 

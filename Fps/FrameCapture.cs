@@ -58,11 +58,13 @@ public sealed class PresentMonSource : IFrameSource
         {
             if (_problem is not null || _p is { HasExited: false } || processNames.Count == 0) return;
             var args = new List<string> { "--stop_existing_session", "--session_name", Session, "--output_stdout", "--no_console_stats" };
+            string[] light = { "--no_track_gpu", "--no_track_input", "--no_track_display" };   // only frame times are used: the rest is wasted work
+            args.AddRange(light);
             foreach (var n in processNames) { args.Add("--process_name"); args.Add(n.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? n : n + ".exe"); }
             if (!Launch(args, onFrame))
             {
-                // older/newer builds may not know --no_console_stats: try the bare minimum once
-                args.Remove("--no_console_stats");
+                // a build that doesn't know the optional switches: try the bare minimum once
+                args.RemoveAll(a => a == "--no_console_stats" || light.Contains(a));
                 if (!Launch(args, onFrame)) { _failures++; if (_failures >= 3) _problem = "PresentMon wouldn't start (tried 3 times), so frame capture is off until G14 Pilot restarts."; }
             }
         }

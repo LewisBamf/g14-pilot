@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
+using G14Pilot.Service;
 
 namespace G14Pilot.Diagnosis;
 
@@ -52,24 +52,9 @@ public static class Bundle
         Text("system.txt",
             $"G14 Pilot {typeof(Bundle).Assembly.GetName().Version}\nOS {Environment.OSVersion} ({(Environment.Is64BitOperatingSystem ? "64" : "32")}-bit)\n" +
             $"Machine {Environment.MachineName.Length} chars (name not stored)\nCPUs {Environment.ProcessorCount}\nCreated {DateTime.Now:s}\n");
-        Text("unexpected-shutdowns.txt", Run("wevtutil.exe", "qe System /q:\"*[System[(EventID=41)]]\" /c:10 /rd:true /f:text")
+        Text("unexpected-shutdowns.txt", Shell.Run("wevtutil.exe", "qe System /q:\"*[System[(EventID=41)]]\" /c:10 /rd:true /f:text")
             ?? "Couldn't read the Windows event log (Windows only).");
-        Text("power-plan.txt", Run("powercfg.exe", "/getactivescheme") ?? "n/a");
+        Text("power-plan.txt", Shell.Run("powercfg.exe", "/getactivescheme") ?? "n/a");
         return path;
-    }
-
-    static string? Run(string exe, string args)
-    {
-        if (!OperatingSystem.IsWindows()) return null;
-        try
-        {
-            var psi = new ProcessStartInfo(exe, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-            using var p = Process.Start(psi);
-            if (p is null) return null;
-            var t = p.StandardOutput.ReadToEndAsync();
-            if (!p.WaitForExit(8000)) { try { p.Kill(); } catch { } return null; }
-            return t.GetAwaiter().GetResult();
-        }
-        catch { return null; }
     }
 }

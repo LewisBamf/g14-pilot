@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 
 namespace G14Pilot.Control;
@@ -122,21 +121,6 @@ public static class KernelGuard
         return null;
     }
 
-    static List<string> Names()
-    {
-        var list = new List<string>();
-        try
-        {
-            foreach (var p in Process.GetProcesses())
-            {
-                try { list.Add(p.ProcessName); } catch { }
-                finally { p.Dispose(); }
-            }
-        }
-        catch { }
-        return list;
-    }
-
     static string? Sim(string file) { var f = Environment.GetEnvironmentVariable(file); return f is not null && File.Exists(f) ? f : null; }
 
     /// <summary>Reason the kernel driver must stay untouched (Valorant running OR the Riot Client open), or null.</summary>
@@ -144,13 +128,13 @@ public static class KernelGuard
     {
         if (Sim("PILOT_SIM_GUARD_FILE") is not null) return "Valorant / Vanguard is running (simulated)";
         if (Sim("PILOT_SIM_RIOT_FILE") is not null) return "the Riot Client is open (simulated)";
-        return Match(Names(), includeLauncher: true);
+        return Match(Service.ProcessList.Names(), includeLauncher: true);
     }
 
     /// <summary>Valorant itself is running (fans and clocks step aside for this; the launcher alone doesn't matter to them).</summary>
     public static string? GameReason()
     {
         if (Sim("PILOT_SIM_GUARD_FILE") is not null) return "Valorant / Vanguard is running (simulated)";
-        return Match(Names(), includeLauncher: false);
+        return Match(Service.ProcessList.Names(), includeLauncher: false);
     }
 }

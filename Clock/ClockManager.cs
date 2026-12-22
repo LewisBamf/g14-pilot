@@ -65,6 +65,9 @@ public sealed class ClockManager : IDisposable
     int _applied;
     bool _guarded, _verified, _reapplied, _blocked, _active;
     DateTime _firstBusy = DateTime.MinValue;
+    bool _battery, _skip;
+    /// <summary>Top CPU clock while unplugged with battery mode on.</summary>
+    public const int BatteryMhz = 2800;
 
     public ClockManager(IClockLimiter hw, ClockWatch watch, string dataDir, Action<string, string>? think)
     {
@@ -104,7 +107,8 @@ public sealed class ClockManager : IDisposable
         {
             _game = game; _applied = 0; _verified = _reapplied = _blocked = false; _guarded = guardReason is not null; _active = true;
             _firstBusy = DateTime.MinValue;
-            if (!Enabled) return;
+            _skip = _battery;
+            if (_battery || !Enabled) return;     // unplugged: battery mode is already holding the clock
             if (!_hw.Available || _data.Ignored) return;
             var g = Get(game);
             if (g.CapMhz <= 0) return;
@@ -159,8 +163,8 @@ public sealed class ClockManager : IDisposable
             bool wasCapped = _applied > 0;
             int cap = _applied;
             _applied = 0;
-            try { _hw.Restore(); } catch { }
-            if (!Enabled || !_hw.Available || _data.Ignored || _blocked || _guarded) return;
+            if (!_battery) try { _hw.Restore(); } catch { }
+            if (_skip || !Enabled || !_hw.Available || _data.Ignored || _blocked || _guarded) return;
 
             var s = _watch.Stats();
             var g = Get(game);
@@ -190,8 +194,21 @@ public sealed class ClockManager : IDisposable
         }
     }
 
+    /// <summary>This session can't be compared fairly (unplugged): don't learn from it.</summary>
+    public void SkipLearning() { lock (_lock) _skip = true; }
+
+    /// <summary>Battery mode on or off. The caller only switches it on between games; switching it off just gives speed back, so that's fine any time.</summary>
+    public void SetBattery(bool on)
+    {
+        lock (_lock)
+        {
+            if (on == _battery || (on && (_active || !_hw.Available || _data.Ignored))) return;
+            _battery = on ? _hw.Apply(BatteryMhz) : !_hw.Restore();
+        }
+    }
+
     /// <summary>App is closing: never leave a cap behind.</summary>
-    public void Release() { lock (_lock) { try { _hw.Restore(); } catch { } _applied = 0; } }
+    public void Release() { lock (_lock) { try { _hw.Restore(); } catch { } _applied = 0; _battery = false; } }
     public void Dispose() => Release();
 
     // ------------------------------------------------------------------ learning

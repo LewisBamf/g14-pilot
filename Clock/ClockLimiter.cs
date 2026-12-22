@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using G14Pilot.Control;
@@ -156,23 +155,7 @@ public sealed class PowerPlanClock : IClockLimiter
         return true;
     }
 
-    static string? Run(string args)
-    {
-        try
-        {
-            var psi = new ProcessStartInfo("powercfg.exe", args)
-            {
-                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            };
-            using var p = Process.Start(psi);
-            if (p is null) return null;
-            var task = p.StandardOutput.ReadToEndAsync();
-            if (!p.WaitForExit(6000)) { try { p.Kill(); } catch { } return null; }
-            var text = task.GetAwaiter().GetResult();
-            return p.ExitCode == 0 ? text : null;
-        }
-        catch { return null; }
-    }
+    static string? Run(string args) => Service.Shell.Run("powercfg.exe", args);
 }
 
 /// <summary>Stand-in for tests and fake mode. Optionally pretends the CPU ignores the cap.</summary>

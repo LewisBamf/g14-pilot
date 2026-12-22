@@ -66,6 +66,8 @@ public sealed class FanManager : IDisposable
         Recover();
     }
 
+    /// <summary>Battery mode is active: Auto prefers Silent while no game runs.</summary>
+    public bool OnBattery { get; set; }
     public FanConfig Config { get { lock (_lock) return _cfg; } }
     public bool Available => _hw.Available;
 
@@ -191,6 +193,7 @@ public sealed class FanManager : IDisposable
             case "gaming": return ("gaming", "You picked Gaming.");
             case "auto":
                 if (game) return ("gaming", "A game is running - maximum cooling.");
+                if (OnBattery) return ("silent", "Running on battery - keeping it quiet.");
                 if (InSilentWindow(_cfg, now)) return ("silent", $"It's between {_cfg.SilentFromHour:00}:00 and {_cfg.SilentToHour:00}:00 and no game is running - keeping it quiet.");
                 return ("normal", "No game running - everyday curve.");
             default: return ("firmware", "Fan control is off - the laptop uses its own curve.");
@@ -217,7 +220,7 @@ public sealed class FanManager : IDisposable
             if (now >= _nextGHelper)
             {
                 _nextGHelper = now.AddSeconds(30);
-                try { _ghelper = Process.GetProcessesByName("GHelper").Length > 0; } catch { _ghelper = false; }
+                _ghelper = Service.ProcessList.IsRunning("GHelper");
             }
 
             // watchdog hold

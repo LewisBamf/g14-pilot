@@ -47,7 +47,7 @@ public sealed class SimulatedSensors : ISensorSource
         // "dip": busy for 30 s, a quiet 30 s (a loading screen), then busy again
         if (_scenario == "dip") r = r with { CpuUtilPct = _t is >= 30 and < 60 ? 14 : 92, GpuUtilPct = _t is >= 30 and < 60 ? 8 : 97 };
         _t++;
-        return r;
+        return CapProvider?.Invoke() is > 0 and var cap && r.CpuClockMhz > cap ? r with { CpuClockMhz = cap } : r;
     }
 
     /// <summary>

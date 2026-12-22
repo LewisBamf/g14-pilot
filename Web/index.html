@@ -43,10 +43,10 @@
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
   /* ---------- shared surfaces ---------- */
-  .panel, .card, .chart, .dial, .mini, .fl, .sugg, .cockpit, .banner, .insight {
+  .panel, .chart, .mini, .fl, .sugg, .cockpit, .banner, .insight {
     background: linear-gradient(180deg, var(--fp), var(--fp2)); border: 1px solid var(--edge); border-radius: 14px;
     box-shadow: inset 0 1px 0 var(--hi), 0 6px 16px -8px var(--shade); }
-  .well-in, .stat, .dinfo, .chip, .gears, .tabs, nav { background: var(--well); box-shadow: inset 0 2px 4px var(--shade), 0 1px 0 var(--hi); }
+  .stat, .dinfo, .chip, .gears, .tabs, nav { background: var(--well); box-shadow: inset 0 2px 4px var(--shade), 0 1px 0 var(--hi); }
   .think, .route, .editor, .cv, pre.summary, details pre { background: radial-gradient(120% 90% at 50% 0%, var(--glass2), var(--glass)); color: var(--g-ink);
     border-radius: 12px; box-shadow: inset 0 3px 10px rgba(0,0,0,.75), 0 1px 0 var(--hi); }
 
@@ -120,7 +120,14 @@
   .banner.warn, .insight.warn { background: var(--warn-bg); border-color: var(--warn); } .banner.warn .sub, .insight.warn p { color: var(--ink); }
   .sugg { padding: 11px 14px; margin-bottom: 10px; } .sugg b { display: block; margin-bottom: 2px; } .sugg span { color: var(--ink2); font-size: 14px; }
   .sugg.warning b { color: var(--warn); }
-  .toast { position: fixed; right: 20px; bottom: 20px; background: var(--fp); border: 1px solid var(--accent); padding: 10px 14px; border-radius: 12px; box-shadow: 0 10px 30px var(--shade); z-index: 20; max-width: 420px; font-size: 14px; }
+
+  .switch-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .reports { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 14px; margin: 14px 0; }
+  .report .rh { display: flex; align-items: center; gap: 9px; font: 600 17px var(--display); } .report .rh .when { margin-left: auto; font: 13px var(--display); color: var(--ink2); }
+  .report .rd { color: var(--ink2); margin: 2px 0 10px; }
+  .rrow { display: grid; grid-template-columns: 1fr auto 130px; gap: 12px; padding: 6px 0; border-top: 1px solid var(--edge); font-variant-numeric: tabular-nums; } .rrow b { font: 600 16px var(--display); } .rrow span:last-child { text-align: right; color: var(--ink2); }
+  .rrow .better { color: var(--ok) !important; } .rrow .worse { color: var(--warn) !important; }
+  .report .did { margin-top: 10px; font-size: 14px; color: var(--ink2); }
 
   /* ---------- tables and lists ---------- */
   table { width: 100%; border-collapse: collapse; }
@@ -145,9 +152,6 @@
   .add-game { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } .add-game input { margin-top: 4px; }
 
   /* ---------- charts ---------- */
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px; }
-  .card { padding: 14px 16px; } .card .label { color: var(--ink2); font: 600 13px var(--display); }
-  .card .value { font: 600 30px var(--display); margin-top: 2px; font-variant-numeric: tabular-nums; } .card .value small { font-size: 15px; color: var(--ink2); margin-left: 3px; } .card .sub { color: var(--ink2); }
   .chart { padding: 12px 14px 14px; }
   .chart-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
   .chart-title { font: 600 15px var(--display); }
@@ -164,16 +168,16 @@
   .gwrap { position: relative; text-align: center; } .gwrap svg { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; overflow: visible; }
   .gstate, .dstate { font: 600 13.5px var(--display); margin-top: -2px; }
   .gstate.good, .dstate.good { color: var(--ok); } .gstate.warn, .dstate.warn { color: var(--warn); } .gstate.bad, .dstate.bad { color: var(--hot); } .gstate.idle, .dstate.idle { color: var(--ink2); }
-  .gmarks, .marks { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink2); margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .gmarks i, .marks i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  .gmarks { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink2); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .gmarks i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
   .chips, .midchips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; } .chips { margin-top: 12px; }
   .stat { min-width: 88px; padding: 7px 12px; border-radius: 10px; text-align: left; color: var(--ink); }
   .stat .k { font-size: 12px; color: var(--ink2); } .stat .v { font: 600 18px/1.25 var(--display); font-variant-numeric: tabular-nums; } .stat .v small { font-size: 12px; color: var(--ink2); margin-left: 3px; }
   .stat.warn .v { color: var(--warn); } .stat.bad .v { color: var(--hot); }
   .mid { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-  .dials, .row4, .fanlive { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 14px; }
-  .dial, .mini { position: relative; padding: 12px; text-align: center; } .dial svg, .mini svg { width: 100%; max-width: 210px; height: auto; display: block; margin: 0 auto; }
-  .dial.warn, .mini.warn { border-color: var(--warn); } .dial.bad, .mini.bad { border-color: var(--hot); }
+  .row4, .fanlive { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .mini { position: relative; padding: 12px; text-align: center; } .mini svg { width: 100%; max-width: 210px; height: auto; display: block; margin: 0 auto; }
+  .mini.warn { border-color: var(--warn); } .mini.bad { border-color: var(--hot); }
   .dlabel { font: 600 14px var(--display); }
   .dbadge { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; padding: 0; line-height: 24px; font-weight: 700; } .gwrap .dbadge { top: 0; right: 8%; }
   .dbadge.warn { color: var(--warn); border-color: var(--warn); } .dbadge.bad { color: var(--hot); border-color: var(--hot); }
@@ -224,8 +228,8 @@
   #plug .lcd { flex: 1; max-width: 430px; height: 36px; border-radius: 8px; background: linear-gradient(180deg, var(--glass), var(--glass2)); box-shadow: inset 0 2px 6px rgba(0,0,0,.75), 0 1px 0 var(--hi);
     display: flex; align-items: center; padding: 0 14px; gap: 10px; color: var(--g-ink); font-size: 15px; letter-spacing: .04em; }
   #plug .lcd .t { margin-left: auto; color: var(--g-cpu); } #plug .lcd .led.on { background: var(--g-cpu); box-shadow: 0 0 9px var(--g-cpu); }
-  #plug .body { display: grid; grid-template-columns: 300px 1fr 300px; gap: 22px; padding: 20px 0 16px; min-height: 0; }
-  #plug .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  #plug .body { display: grid; grid-template-columns: 300px minmax(0, 1fr) 300px; gap: 22px; padding: 20px 0 16px; min-height: 0; }
+  #plug .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
   #plug .well { border-radius: 16px; background: var(--well); box-shadow: inset 0 2px 6px var(--shade), 0 1px 0 var(--hi); }
   #plug .gauge { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; } #plug .gauge svg { overflow: visible; }
   #plug .gauge .val { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -58%); text-align: center; pointer-events: none; }
@@ -242,6 +246,11 @@
   .c-cpu { stroke: var(--g-cpu); } .c-gpu { stroke: var(--g-gpu); } .c-hot { stroke: var(--g-hot); } .t-cpu { color: var(--g-cpu); } .t-gpu { color: var(--g-gpu); } .s-cpu { stop-color: var(--g-cpu); }
   #plug .big3 { display: flex; gap: 26px; align-items: flex-end; } #plug .big3 b { font-size: 40px; font-weight: 600; line-height: 1; display: block; } #plug .big3 small { font-size: 18px; }
   #plug .big3 .g b { color: var(--g-cpu); } #plug .big3 .w b { color: var(--g-warn); } #plug .big3 .lbl { margin-top: 5px; display: block; }
+  #plug .reportcard { position: absolute; inset: 0; padding: 18px 22px; background: var(--glass); display: none; flex-direction: column; z-index: 2; } #plug .reportcard.on { display: flex; }
+  #plug .reportcard { --ink2: var(--g-ink2); --edge: var(--g-line); --ok: var(--g-cpu); --warn: var(--g-warn); }
+  #plug .reportcard .rh { font-size: 24px; } #plug .reportcard .rrow { padding: 8px 0; font-size: 15px; } #plug .reportcard .rrow b { font-size: 19px; }
+  #plug .reportcard .acts { margin-top: auto; display: flex; gap: 10px; align-items: center; } #plug .reportcard button { background: var(--glass2); color: var(--g-ink); border-color: var(--g-lim); box-shadow: none; }
+  #plug .foot button { padding: 5px 12px; font-size: 13px; } #plug .foot .hide, #plug .item.hide { display: none; }
   #plug .headroom { height: 64px; padding: 12px 18px; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   #plug .bar { height: 8px; border-radius: 4px; background: var(--track); position: relative; overflow: hidden; box-shadow: inset 0 1px 2px var(--shade); }
   #plug .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--accent); transition: width .9s cubic-bezier(.2,.8,.2,1), background .6s; } #plug .bar i.w { background: var(--warn); } #plug .bar i.h { background: var(--hot); }
@@ -266,9 +275,9 @@
   #plug .screw { width: 12px; height: 12px; border-radius: 50%; position: absolute; background: radial-gradient(circle at 40% 35%, var(--knob1), var(--track)); box-shadow: inset 0 -1px 1px var(--shade); }
   #plug .scrim { position: absolute; inset: 0; background: rgba(10,12,14,.5); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 8; }
   #plug .pdrawer { position: absolute; top: 0; right: 0; bottom: 0; width: 340px; background: var(--fp); border-left: 1px solid var(--edge); z-index: 9; transform: translateX(105%); visibility: hidden;
-    transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility .35s; padding: 22px; display: flex; flex-direction: column; gap: 4px; box-shadow: -20px 0 50px var(--shade); }
+    transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility .35s; padding: 18px 22px; display: flex; flex-direction: column; gap: 2px; box-shadow: -20px 0 50px var(--shade); }
   #plug.menu .scrim { opacity: 1; pointer-events: auto; } #plug.menu .pdrawer { transform: none; visibility: visible; }
-  #plug .pdrawer a, #plug .pdrawer button.item { display: block; padding: 11px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; font: 600 16px/1.3 var(--display); background: none; border: 0; box-shadow: none; text-align: left; width: 100%; }
+  #plug .pdrawer a, #plug .pdrawer button.item { display: block; padding: 8px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; font: 600 16px/1.3 var(--display); background: none; border: 0; box-shadow: none; text-align: left; width: 100%; }
   #plug .pdrawer a:hover, #plug .pdrawer button.item:hover { background: var(--well); } #plug .pdrawer small { display: block; font-size: 13px; font-weight: 400; color: var(--ink2); margin-top: 2px; letter-spacing: 0; }
   #plug .pdrawer .sep { height: 1px; background: var(--edge); margin: 8px 0; }
 </style>
@@ -320,6 +329,7 @@
           <div class="big3" id="p-big"></div>
           <div class="lbl" style="text-align:right;line-height:1.7"><span class="t-cpu">&#9644; CPU</span> &nbsp; <span class="t-gpu">&#9644; GPU</span><br>last 5 min</div>
         </div>
+        <div class="reportcard report" id="p-report"></div>
       </div>
       <div class="well headroom"><div style="display:flex;justify-content:space-between"><span class="lbl">Thermal headroom</span><span class="lbl num" id="p-hr-t"></span></div><div class="bar"><i id="p-hr"></i></div></div>
     </div>
@@ -342,16 +352,17 @@
       <div class="well meters" id="p-meters"></div>
     </div>
   </div>
-  <div class="foot"><span class="led" id="p-fled"></span><span class="msg" id="p-msg">Menu (top right) has fan curves, sessions, game profiles and the pro settings.</span><span class="lbl">v0.9.1</span></div>
+  <div class="foot"><span class="led" id="p-fled"></span><span class="msg" id="p-msg">Menu (top right) has fan curves, sessions, game profiles and the pro settings.</span><button id="p-on" class="primary hide">Turn Sonos back on</button><button id="p-upd" class="primary hide"></button><span class="lbl">v{{VERSION}}</span></div>
   <div class="scrim" id="p-scrim"></div>
   <div class="pdrawer" id="p-drawer" role="navigation" aria-label="Menu">
     <span class="lbl" style="padding:4px 12px 8px">Menu</span>
     <a href="#/detail">Live details<small>Every sensor, clocks, findings, charts</small></a>
     <a href="#/fans">Fan curves<small>Edit Silent / Normal / Gaming, schedule, heat soak</small></a>
-    <a href="#/sessions">Sessions<small>Past games and what was found</small></a>
+    <a href="#/sessions">Sessions<small>Report cards and past games</small></a>
     <a href="#/profiles">Game profiles<small>Per-game settings and what Sonos learned</small></a>
-    <a href="#/sonos">Sonos settings<small>Power tuning, clocks, optimiser, Vanguard, diagnostics</small></a>
+    <a href="#/sonos">Sonos settings<small>Tuning, battery, updates, diagnostics</small></a>
     <div class="sep"></div>
+    <button class="item" id="p-stock">Back to stock<small>Puts everything back to normal (Ctrl+Alt+End)</small></button>
     <button class="item" id="p-watch">Watch now<small>Start or stop a session by hand</small></button>
     <button class="item" id="p-quit">Quit G14 Pilot<small>Puts the laptop's own fans and limits back</small></button>
   </div>
@@ -364,6 +375,12 @@
 const GLASS = { text: '#93a09f', grid: '#293033', cpu: '#2dd4bf', gpu: '#b9c6d3', lim: '#87919b', warn: '#f5b13d', hot: '#ff6b6b' };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// Repeats a refresh while the window can be seen. Behind a full-screen game or minimised it does nothing at all, then catches up when it's back.
+let onShow = null;
+const every = (fn, ms) => { onShow = fn; return setInterval(() => { if (!document.hidden) fn(); }, ms); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && onShow) onShow(); });
+const send = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
 
 async function api(path, opts = {}) {
   const r = await fetch(path, { ...opts, headers: { 'X-Pilot': '1', ...(opts.headers || {}) } });
@@ -663,18 +680,6 @@ function dialSvg(d) {
   svg += `<text x="${cx}" y="${cy + 30}" text-anchor="middle" font-size="15" font-weight="600" fill="var(--ink2)">${esc(d.unit)}</text></svg>`;
   return svg;
 }
-function dialHtml(d) {
-  const sev = d.info.some(i => i.severity === 'warning' || i.severity === 'critical') ? (d.zone === 'bad' ? 'bad' : 'warn') : 'info';
-  const badge = d.info.length ? `<button class="dbadge ${sev === 'info' ? '' : sev}" data-key="${d.key}" title="Why?">${sev === 'info' ? 'i' : '!'}</button>` : '';
-  const marks = [
-    d.normal != null ? `<span><i style="background:${ZC.good}"></i>${d.key.endsWith('Temp') ? 'start' : 'normal'} ${Math.round(d.normal)}</span>` : '',
-    d.avg != null ? `<span><i style="background:var(--ink2)"></i>avg ${Math.round(d.avg)}</span>` : '',
-    d.worst != null && d.worstZone !== 'good' && d.worstZone !== 'idle' ? `<span><i style="background:${d.worstZone === 'bad' ? ZC.bad : 'var(--warn)'}"></i>${d.mode === 'high-bad' ? 'recent high' : 'recent low'} ${Math.round(d.worst)}</span>` : '',
-  ].join('');
-  const info = openInfo.has(d.key) && d.info.length ? `<div class="dinfo">${d.info.map(i => `<p>${esc(i.message)}</p>`).join('')}</div>` : '';
-  return `<div class="dial ${d.zone}">${badge}${dialSvg(d)}<div class="dlabel">${esc(d.label)}</div>
-    <div class="dstate ${d.zone}">${ZTEXT[d.zone]}</div><div class="marks">${marks}</div>${info}</div>`;
-}
 function suggestionsHtml(list) {
   if (!list.length) return '';
   return `<div class="section-title">What to try</div>` + list.map(x =>
@@ -691,7 +696,6 @@ const TK = { info: 'info', act: 'act', warn: 'warn' };
 const SONOS_TEXT = { waiting: 'waiting for a game', watching: 'watching', acting: 'adjusting', warn: 'needs attention' };
 const FANNAME = { firmware: 'laptop\u2019s own curve', silent: 'Silent', normal: 'Normal', gaming: 'Gaming' };
 const GEARS = [['auto', 'Auto'], ['silent', 'Silent'], ['normal', 'Normal'], ['gaming', 'Gaming'], ['off', 'Stock']];
-const gaugeState = {};   // key -> last zone, for the glow
 const idleHist = { cpu: [], gpu: [] };
 
 function bigGauge(d) {
@@ -782,8 +786,8 @@ function clockPanel(host, c) {
       <label class="chk" style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="clk-on"> Let Sonos hold a steady CPU clock in games that boost and fall</label>
       <div id="clkmsg" class="muted" style="margin-bottom:8px"></div><div id="clktab"></div>
       <div class="row-actions"><button class="ghost" id="clk-reset">Forget everything it learned about clocks</button></div>`;
-    $('#clk-on', host).onchange = async e => { await api('/api/clock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: e.target.checked }) }); };
-    $('#clk-reset', host).onclick = async () => { if (!confirm('Forget what Sonos learned about each game\u2019s clock (and any \u201cthis PC ignores the cap\u201d verdict)?')) return; await api('/api/clock/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) }); };
+    $('#clk-on', host).onchange = async e => { await send('/api/clock', { enabled: e.target.checked }); };
+    $('#clk-reset', host).onclick = async () => { if (!confirm('Forget what Sonos learned about each game\u2019s clock (and any \u201cthis PC ignores the cap\u201d verdict)?')) return; await send('/api/clock/reset', {}); };
   }
   if (!c) { $('#clkpill', host).textContent = 'Unavailable'; $('#clkpill', host).className = 'pill unavailable'; return; }
   const cb = $('#clk-on', host); if (document.activeElement !== cb) cb.checked = c.enabled;
@@ -802,7 +806,7 @@ function clockPanel(host, c) {
      <td style="max-width:420px">${x.coolingLimited ? '<b style="color:var(--warn)">Cooling limited.</b> ' : ''}${esc(x.note)}</td>
      <td><button class="ghost clk-del" data-g="${esc(x.game)}">Reset</button></td></tr>`).join('')}</tbody></table></div>`
     : '<div class="muted">Nothing learned yet. Play a game for 10+ minutes and Sonos will note how steady its clocks were.</div>';
-  host.querySelectorAll('.clk-del').forEach(b => b.onclick = async () => { await api('/api/clock/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ game: b.dataset.g }) }); });
+  host.querySelectorAll('.clk-del').forEach(b => b.onclick = async () => { await send('/api/clock/reset', { game: b.dataset.g }); });
 }
 
 function fpsPanel(host, f) {
@@ -814,7 +818,7 @@ function fpsPanel(host, f) {
       It shows average fps, 1% lows and stutters live, and saves them with each session so changes can be judged on real numbers. Off while Valorant runs.</p></details>
       <label class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fps-on"> Capture frame rate in games</label>
       <div id="fpsmsg" class="muted" style="margin-top:8px"></div>`;
-    $('#fps-on', host).onchange = async e => { await api('/api/fps', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: e.target.checked }) }); };
+    $('#fps-on', host).onchange = async e => { await send('/api/fps', { enabled: e.target.checked }); };
   }
   const pill = $('#fpspill', host);
   if (!f) { pill.textContent = 'Unavailable'; pill.className = 'pill unavailable'; return; }
@@ -840,15 +844,92 @@ function vanguardPanel(host) {
     } catch (e) { $('#vg-out', host).textContent = 'Couldn\u2019t check: ' + e.message; }
   };
   $('#vg-go', host).onclick = run;
-  const d = document.createElement('div');
-  d.innerHTML = `<h2 style="margin-top:22px">Diagnostics</h2><p class="muted" style="margin:0 0 8px">Saves one zip to your Desktop with G14 Pilot\u2019s settings, what Sonos learned, your last 5 sessions, Windows\u2019 unexpected-shutdown records and the Vanguard check. Nothing is sent anywhere: you choose who to give it to.</p>
+}
+
+function diagnosticsPanel(host) {
+  host.innerHTML = `<h2>Diagnostics</h2><p class="muted" style="margin:0 0 8px">Saves one zip to your Desktop with G14 Pilot\u2019s settings, what Sonos learned, your last 5 sessions, Windows\u2019 unexpected-shutdown records and the Vanguard check. Nothing is sent anywhere: you choose who to give it to.</p>
     <div class="row-actions"><button id="dg-go">Create diagnostics file</button></div><div id="dg-out" class="muted" style="margin-top:8px"></div>`;
-  host.appendChild(d);
   $('#dg-go', host).onclick = async () => {
     $('#dg-out', host).textContent = 'Collecting\u2026';
     try { const r = await api('/api/diagnostics', { method: 'POST' }); $('#dg-out', host).textContent = r.ok ? 'Saved: ' + r.file : 'Couldn\u2019t create it: ' + r.error; }
     catch (e) { $('#dg-out', host).textContent = 'Couldn\u2019t create it: ' + e.message; }
   };
+}
+
+function reportHtml(r) {
+  const led = { better: 'on', same: 'on', worse: 'warn' }[r.verdict] || '';
+  return `<div class="rh"><i class="led ${led}"></i>${esc(r.headline)}<span class="when">${esc(nice(r.game))} \u00B7 ${Math.round(r.minutes)} min</span></div>
+    <div class="rd">${esc(r.detail)}</div>
+    ${r.rows.map(x => `<div class="rrow"><span>${x.label}</span><b>${esc(x.value)}</b><span class="${x.trend}">${esc(x.change)}</span></div>`).join('')}
+    <div class="did">${r.did.length ? 'Sonos: ' + r.did.map(esc).join(', ') + '.' : 'Sonos changed nothing this time.'}${r.sonosEffect ? '<br>' + esc(r.sonosEffect) : ''}</div>`;
+}
+
+/** Starts the update, then waits for the new version to answer and reloads the page into it. */
+async function installUpdate() {
+  const from = (await api('/api/update')).current;
+  await send('/api/update/install');
+  const wait = setInterval(async () => {
+    try {
+      const u = await api('/api/update');
+      if (u.current !== from) { clearInterval(wait); location.reload(); }
+      else if (u.state === 'failed') { clearInterval(wait); alert(u.message); }
+    } catch { /* it's restarting */ }
+  }, 2000);
+}
+
+function updatePanel(host, u) {
+  if (!u) { host.innerHTML = '<h2>Updates</h2><p class="lead">Not available in this build.</p>'; return; }
+  if (!host._built) {
+    host._built = true;
+    host.innerHTML = `<h2>Updates <span class="pill" id="uppill"></span></h2>
+      <p class="lead">Looks on GitHub twice a day. Nothing installs while you're in a game, and your settings are kept.</p>
+      <label class="switch-row"><input type="checkbox" id="up-auto"> Install updates by itself between games</label>
+      <div id="upmsg" class="muted" style="margin-bottom:10px"></div>
+      <div class="row-actions"><button id="up-check">Check now</button><button id="up-go" class="primary">Update</button></div>
+      <details class="how" id="upnotes"><summary>What's new</summary><pre></pre></details>`;
+    $('#up-auto', host).onchange = e => send('/api/update/auto', { enabled: e.target.checked });
+    $('#up-check', host).onclick = async e => { e.target.disabled = true; try { updatePanel(host, await send('/api/update/check')); } finally { e.target.disabled = false; } };
+    $('#up-go', host).onclick = installUpdate;
+  }
+  const can = u.state === 'available';
+  $('#uppill', host).textContent = can ? 'v' + u.latest + ' ready' : 'v' + u.current; $('#uppill', host).className = 'pill ' + (can ? 'live' : '');
+  if (document.activeElement !== $('#up-auto', host)) $('#up-auto', host).checked = u.autoInstall;
+  $('#upmsg', host).textContent = (u.message || 'Not checked yet.') + (u.state === 'downloading' ? ` ${u.percent}%` : '');
+  $('#up-go', host).style.display = can ? '' : 'none'; $('#up-go', host).textContent = 'Update to v' + u.latest;
+  $('#upnotes', host).style.display = u.notes ? '' : 'none'; $('#upnotes pre', host).textContent = u.notes || '';
+}
+
+function batteryPanel(host, b) {
+  if (!host._built) {
+    host._built = true;
+    host.innerHTML = `<h2>Battery mode <span class="pill" id="batpill"></span></h2>
+      <p class="lead">Unplugged, the CPU is held to 2800 MHz, and fans set to Auto run Silent outside games. It never kicks in mid-game, and battery sessions don't count towards learning.</p>
+      <label class="switch-row"><input type="checkbox" id="bat-on"> Keep it quiet and cool on battery</label>`;
+    $('#bat-on', host).onchange = e => send('/api/battery', { enabled: e.target.checked });
+  }
+  if (!b) return;
+  if (document.activeElement !== $('#bat-on', host)) $('#bat-on', host).checked = b.enabled;
+  const p = $('#batpill', host); p.textContent = b.active ? 'Active' : b.onBattery ? 'On battery' : 'Plugged in'; p.className = 'pill ' + (b.active ? 'live' : '');
+}
+
+function gpuPanel(host, g) {
+  if (!host._built) {
+    host._built = true;
+    host.innerHTML = `<h2>GPU easing <span class="pill" id="gpupill"></span></h2>
+      <p class="lead">For games where the CPU is hot but the GPU is loafing: slows the GPU a little so the CPU gets more of the cooling. <b>Off by default.</b></p>
+      <details class="how"><summary>How it works</summary><p class="muted">The CPU and GPU share the same heatpipes. Sonos first measures the game's normal frame rate, then lowers the GPU's top clock by 10% at the next start.
+        If no frames are lost it tries one step more; if the frame rate drops by 3% it goes back up and remembers. It's set once at game start with NVIDIA's own tool, and handed back mid-game only if the game suddenly needs the whole GPU.
+        Needs frame rate capture on. Never used in Valorant.</p></details>
+      <label class="switch-row"><input type="checkbox" id="gpu-on"> Let Sonos ease the GPU to cool the CPU</label>
+      <div id="gpumsg" class="muted"></div>`;
+    $('#gpu-on', host).onchange = e => send('/api/gpu', { enabled: e.target.checked });
+  }
+  if (!g) return;
+  if (document.activeElement !== $('#gpu-on', host)) $('#gpu-on', host).checked = g.enabled;
+  $('#gpu-on', host).disabled = !g.available;
+  const p = $('#gpupill', host); p.textContent = !g.available ? 'Unavailable' : !g.enabled ? 'Off' : g.capMhz ? `Holding ${g.capMhz} MHz` : 'Ready'; p.className = 'pill ' + (!g.available || !g.enabled ? 'off' : 'live');
+  const html = g.problem ? esc(g.problem) : g.games.map(x => `<div style="margin-top:6px"><b>${esc(nice(x.game))}</b>: ${esc(x.note)} <button class="ghost gpu-del" data-g="${esc(x.game)}" style="padding:3px 9px">Reset</button></div>`).join('');
+  if ($('#gpumsg', host)._h !== html) { $('#gpumsg', host)._h = html; $('#gpumsg', host).innerHTML = html; host.querySelectorAll('.gpu-del').forEach(b => b.onclick = () => send('/api/gpu/reset', { game: b.dataset.g })); }
 }
 
 function thinkHtml(d) {
@@ -863,7 +944,7 @@ function gearsHtml(f) {
   if (!f) return '';
   const now = f.applied;
   return `<div class="gears" id="gears">${GEARS.map(([m, t]) => {
-    const sel = f.mode === m, isNow = m === 'off' ? false : (m === now || (f.mode === 'auto' && false));
+    const sel = f.mode === m;
     return `<button data-m="${m}" class="${sel ? 'sel' : ''} ${m !== 'auto' && m !== 'off' && m === now ? 'now' : ''}" title="${m === 'off' ? 'Leave the laptop\u2019s own fan curve alone' : m === 'auto' ? 'Gaming during games, Silent late at night, Normal otherwise' : t + ' curve'}">${t}</button>`;
   }).join('')}</div>
   <div class="gears-cap">${f.available ? (f.mode === 'off' ? 'Fan control is off: the laptop uses its own curve.' : `Fans: <b>${FANNAME[f.applied] || f.applied}</b> \u2014 ${esc(f.why)}`) : 'Fan control isn\u2019t available (ASUS driver not found).'}</div>`;
@@ -901,7 +982,8 @@ async function liveView(token) {
 
     // ----- insights (heat soak etc.) -----
     $('#insights').innerHTML = (d.insights || []).map(i => `<div class="insight ${i.severity === 'info' ? 'info' : 'warn'}"><i class="led ${i.severity === 'info' ? 'on' : 'warn'}"></i>
-      <div><b>${esc(i.title)}</b><p>${esc(i.detail)}</p></div></div>`).join('');
+      <div><b>${esc(i.title)}</b><p>${esc(i.detail)}</p>${i.id === 'crash' ? '<button id="cr-ok" style="margin-top:8px">Got it</button>' : ''}</div></div>`).join('');
+    if ($('#cr-ok')) $('#cr-ok').onclick = async () => { await send('/api/crash'); tick(); };
 
     // ----- gauges -----
     let cpuT, gpuT;
@@ -944,7 +1026,7 @@ async function liveView(token) {
     if ($('#stop')) $('#stop').onclick = async () => { await api('/api/monitor/stop', { method: 'POST' }); setTimeout(tick, 400); };
     if ($('#mon')) $('#mon').onclick = async () => { await api('/api/monitor/start?label=Manual', { method: 'POST' }); setTimeout(tick, 400); };
     if ($('#demo')) $('#demo').onclick = async () => { const r = await api('/api/demo', { method: 'POST' }); location.hash = '#/session/' + r.id; };
-    app.querySelectorAll('#gears button').forEach(b => b.onclick = async () => { await api('/api/fans/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: b.dataset.m }) }); tick(); });
+    app.querySelectorAll('#gears button').forEach(b => b.onclick = async () => { await send('/api/fans/mode', { mode: b.dataset.m }); tick(); });
     app.querySelectorAll('.dbadge').forEach(b => b.onclick = () => { const k = b.dataset.key; openInfo.has(k) ? openInfo.delete(k) : openInfo.add(k); tick(); });
 
     // ----- second row: clock dials + fans -----
@@ -971,7 +1053,7 @@ async function liveView(token) {
     charts.forEach(c => c.set(s, d.findings));
   }
   await tick();
-  timer = setInterval(tick, 1000);
+  timer = every(tick, 1000);
 }
 const banner = (cls, title, sub) => `<div class="banner ${cls}"><i class="led ${cls === 'ok' ? 'on' : cls}"></i><div><div class="title">${title}</div><div class="sub">${sub}</div></div></div>`;
 function setChip(d) {
@@ -983,7 +1065,7 @@ function setChip(d) {
 
 async function sessionsView(token) {
   app.innerHTML = '<div class="empty">Loading…</div>';
-  const d = await api('/api/sessions');
+  const [d, reports] = await Promise.all([api('/api/sessions'), api('/api/reports').catch(() => [])]);
   if (token !== view) return;
   if (!d.sessions.length) {
     app.innerHTML = `<div class="panel empty">No sessions yet. They appear automatically when a game starts.<br><br>
@@ -991,7 +1073,7 @@ async function sessionsView(token) {
     $('#demo').onclick = async () => { const r = await api('/api/demo', { method: 'POST' }); location.hash = '#/session/' + r.id; };
     return;
   }
-  app.innerHTML = `<h2>Sessions</h2><div class="panel" style="padding:6px 8px"><table>
+  app.innerHTML = `${reports.length ? `<h2>Report cards</h2><p class="lead">The latest session of each game, against your usual for that game.</p><div class="reports">${reports.map(r => `<div class="panel report" style="margin:0">${reportHtml(r)}</div>`).join('')}</div>` : ''}<h2>All sessions</h2><div class="panel" style="padding:6px 8px"><table>
     <thead><tr><th>When</th><th>Game</th><th>Length</th><th>CPU max</th><th>GPU max</th><th>Issues</th><th>Note</th></tr></thead>
     <tbody>${d.sessions.map(s => `<tr class="row" data-id="${s.id}">
       <td>${when(s.start)}</td>
@@ -1136,7 +1218,7 @@ async function profilesView(token) {
     $('#g-res').textContent = `Picked ${f.name}. Press Add.`;
   };
   $('#g-add').onclick = async () => {
-    const r = await api('/api/games', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ process: $('#g-proc').value, label: $('#g-label').value }) });
+    const r = await send('/api/games', { process: $('#g-proc').value, label: $('#g-label').value });
     if (r.ok) profilesView(token); else $('#g-res').textContent = '✖ ' + r.error;
   };
 }
@@ -1150,14 +1232,14 @@ async function sonosView(token) {
     <div class="panel" id="fanlink" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"></div>
     <div class="panel" id="ctl"></div>
     <div class="panel" id="clockp"></div>
-    <div class="grid2"><div class="panel" id="fpsp"></div><div class="panel" id="vgp"></div></div>
+    <div class="grid2"><div class="panel" id="gpup"></div><div class="panel" id="fpsp"></div><div class="panel" id="batp"></div><div class="panel" id="updp"></div><div class="panel" id="vgp"></div><div class="panel" id="dgp"></div></div>
     <div class="panel" id="opt"><div class="empty">Loading…</div></div>`;
   let optBuilt = false;
-  vanguardPanel($('#vgp'));
+  vanguardPanel($('#vgp')); diagnosticsPanel($('#dgp'));
   async function tick() {
     if (token !== view) return;
     let d;
-    try { d = await api('/api/live?window=5'); } catch { return; }
+    try { d = await api('/api/live?window=30&lite=1'); } catch { return; }
     if (token !== view) return;
     setChip(d);
     $('#thinkbox').innerHTML = thinkHtml(d);
@@ -1166,7 +1248,7 @@ async function sonosView(token) {
       <span class="muted" style="flex:1;min-width:200px">${f && f.available ? (f.mode === 'off' ? 'Using the laptop\u2019s own fan curve.' : `Mode ${esc(f.mode)} \u00B7 now ${esc(FANNAME[f.applied] || f.applied)} \u2014 ${esc(f.why)}`) : 'ASUS driver not found.'}</span>
       <a href="#/fans" style="color:var(--accent)">Open Fans \u2192</a>`;
     clockPanel($('#clockp'), d.clock);
-    fpsPanel($('#fpsp'), d.fps);
+    fpsPanel($('#fpsp'), d.fps); gpuPanel($('#gpup'), d.gpu); batteryPanel($('#batp'), d.battery); updatePanel($('#updp'), d.update);
     ctlUpdate($('#ctl'), d.control, d.running, () => setTimeout(tick, 300));
     const o = await api('/api/optimiser');
     if (token !== view) return;
@@ -1174,7 +1256,7 @@ async function sonosView(token) {
     optStatus($('#opt'), o);
   }
   await tick();
-  timer = setInterval(tick, 3000);
+  timer = every(tick, 3000);
 }
 
 function optBuild(host, o) {
@@ -1246,8 +1328,8 @@ function optStatus(host, o) {
   host.querySelectorAll('.o-rm').forEach(a => a.onclick = async e => {
     e.preventDefault();
     host._extra = host._extra.filter(x => x !== a.dataset.n);
-    await api('/api/optimiser', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: host._enabled, lowerBackground: $('#o-bg').checked,
-      backgroundLevel: $('#o-lvl').value, raiseGamePriority: $('#o-game').checked, silenceNotifications: $('#o-toast').checked, extraBackground: host._extra }) });
+    await send('/api/optimiser', { enabled: host._enabled, lowerBackground: $('#o-bg').checked,
+      backgroundLevel: $('#o-lvl').value, raiseGamePriority: $('#o-game').checked, silenceNotifications: $('#o-toast').checked, extraBackground: host._extra });
   });
   $('#o-gb', host).textContent = o.gameBarCaptureOff
     ? 'Xbox Game Bar background recording is OFF (it costs a little performance in every game while on).'
@@ -1432,7 +1514,7 @@ async function fansView(token) {
     } catch {}
   }
   paintStatus();
-  timer = setInterval(poll, 1500);
+  timer = every(poll, 1500);
   // insights
   try {
     const i = await api('/api/insights');
@@ -1527,7 +1609,7 @@ function plugBuild() {
   const setMode = async m => {
     $('#p-dot').style.transform = `rotate(${P.fanAngles[m]}deg)`;
     $('#plug').querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o.dataset.m === m));
-    try { await api('/api/fans/mode', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: m }) }); } catch (e) { $('#p-msg').textContent = 'Fans: ' + e.message; }
+    try { await send('/api/fans/mode', { mode: m }); } catch (e) { $('#p-msg').textContent = 'Fans: ' + e.message; }
   };
   const order = ['off', 'silent', 'normal', 'gaming', 'auto'];
   $('#plug').querySelectorAll('.opt').forEach(o => o.onclick = () => setMode(o.dataset.m));
@@ -1536,6 +1618,14 @@ function plugBuild() {
   for (const [id, kind] of [['#t-clock', 'clock'], ['#t-fps', 'fps'], ['#t-opt', 'opt']])
     $(id).onclick = e => { const on = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', on); plugToggle(kind, on); };
   $('#p-quit').onclick = async () => { if (!confirm('Stop G14 Pilot? The laptop\u2019s own fan curve and power limits go back.')) return; try { await api('/api/quit', { method: 'POST' }); } catch {} document.body.innerHTML = '<p style="font:16px Segoe UI;padding:40px">G14 Pilot has stopped. You can close this window.</p>'; };
+  $('#p-stock').onclick = async () => {
+    menu(false);
+    if (!confirm('Put everything back to stock?\n\nFans, power, clocks and background apps all go back to normal, and Sonos stays off until you switch it back on.')) return;
+    $('#p-msg').textContent = 'Putting everything back\u2026';
+    try { await send('/api/stock'); P.opt = undefined; plugUpdate(await api('/api/live?window=300&lite=1')); } catch (e) { $('#p-msg').textContent = e.message; }
+  };
+  $('#p-on').onclick = async () => { try { const r = await send('/api/stock/undo'); P.opt = undefined; if (!r.ok || /self-test/.test(r.message)) alert(r.message); } catch (e) { $('#p-msg').textContent = e.message; } };
+  $('#p-upd').onclick = () => installUpdate();
   $('#p-watch').onclick = async () => {
     menu(false);
     try {
@@ -1597,13 +1687,26 @@ function plugUpdate(d) {
   const m = (id, v, max) => { $('#m-' + id).style.height = v == null ? '0' : Math.min(100, v / max * 100).toFixed(0) + '%'; $('#mv-' + id).textContent = v == null ? '–' : v; };
   m('cc', cc, 4600); m('gc', gc, 2000); m('cf', cpuF, 7500); m('gf', gpuF, 7500);
   // footer: the one thing worth knowing
+  const rep = $('#p-report'), rk = d.report ? d.report.game + d.report.date : '';
+  rep.classList.toggle('on', !!d.report);
+  if (rk && rep.dataset.k !== rk) {
+    rep.innerHTML = reportHtml(d.report) + '<div class="acts"><button id="rp-ok">Done</button><button id="rp-all">See all report cards</button></div>';
+    $('#rp-ok').onclick = async () => { rep.classList.remove('on'); await send('/api/reports'); };
+    $('#rp-all').onclick = async () => { await send('/api/reports'); location.hash = '#/sessions'; };
+  }
+  rep.dataset.k = rk;
+  $('#p-on').classList.toggle('hide', !d.stock); $('#p-stock').classList.toggle('hide', !!d.stock);
+  const up = d.update, upOn = up && ['available', 'downloading', 'installing'].includes(up.state) && !d.running && !d.stock;
+  $('#p-upd').classList.toggle('hide', !upOn);
+  if (upOn) { $('#p-upd').textContent = up.state === 'available' ? 'Update to v' + up.latest : up.state === 'downloading' ? `Downloading ${up.percent}%` : 'Installing\u2026'; $('#p-upd').disabled = up.state !== 'available'; }
   const ins = (d.insights || []).find(x => x.severity === 'warn' || x.severity === 'bad') || (d.insights || [])[0];
-  const foot = $('#plug .foot'), held = !!(ck && ck.throttling), atLimit = cpuT != null && cpuT >= 95;
+  const foot = $('#plug .foot'), held = !!(d.running && ck && ck.throttling), atLimit = cpuT != null && cpuT >= 95;
   const hotMsg = held ? 'The CPU is hot and its clock is being held back.' : atLimit ? 'The CPU is at its temperature limit, but holding its clock.' : '';
   const warn = ins ? ins.severity !== 'info' : held;
   foot.classList.toggle('warn', warn);
   $('#p-fled').className = 'led ' + (warn ? 'warn' : ins || atLimit ? 'act' : d.running ? 'on' : '');
-  $('#p-msg').textContent = ins && (warn || !hotMsg) ? `${ins.title}: ${ins.detail}` : hotMsg ? hotMsg + ' Details are in the menu.' : cpuT >= 88 ? `The CPU is running hot, ${Math.round(95 - cpuT)}\u00B0C below its limit.` : d.running ? 'All good.' : 'Fan curves, sessions, game profiles and settings are in the menu.';
+  const bat = d.battery && d.battery.active;
+  $('#p-msg').textContent = d.stock ? 'Everything is at stock. Sonos is off.' : ins && (warn || !hotMsg) ? `${ins.title}: ${ins.detail}` : hotMsg ? hotMsg + ' Details are in the menu.' : cpuT >= 88 ? `The CPU is running hot, ${Math.round(95 - cpuT)}\u00B0C below its limit.` : d.running ? 'All good.' : bat ? `On battery${d.battery.percent >= 0 ? ' (' + d.battery.percent + '%)' : ''}: keeping it quiet and cool.` : 'Fan curves, sessions, game profiles and settings are in the menu.';
   $('#p-watch').firstChild.textContent = d.running ? 'Stop watching' : 'Watch now';
 }
 async function plugView(token) {
@@ -1611,14 +1714,14 @@ async function plugView(token) {
   plugBuild();
   const tick = async () => {
     if (token !== view) return;
-    try { plugUpdate(await api('/api/live?window=300')); } catch {}
+    try { plugUpdate(await api('/api/live?window=300&lite=1')); } catch {}
   };
   await tick();
-  timer = setInterval(tick, 1000);
+  timer = every(tick, 1000);
 }
 
 function route() {
-  clearInterval(timer);
+  clearInterval(timer); onShow = null;
   const token = ++view;
   const h = location.hash || '#/';
   document.body.classList.remove('plugin');
@@ -1646,8 +1749,8 @@ $('#quit').onclick = async () => {
 };
 route();
 setInterval(async () => {   // keeps the Sonos chip fresh on pages that don't poll /api/live themselves
-  if (!/^#\/(fans|sessions?|profiles)/.test(location.hash)) return;
-  try { setChip(await api('/api/live?window=30')); } catch {}
+  if (document.hidden || !/^#\/(fans|sessions?|profiles)/.test(location.hash)) return;
+  try { setChip(await api('/api/live?window=30&lite=1')); } catch {}
 }, 4000);
 </script>
 </body>

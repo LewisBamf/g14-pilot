@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace G14Pilot.Games;
 
 /// <summary>Finds a running game by process name (without ".exe"). Extend via pilot.json.</summary>
@@ -23,17 +21,8 @@ public sealed class GameDetector
 
     public string? Detect()
     {
-        foreach (var p in Process.GetProcesses())
-        {
-            try
-            {
-                string? label;
-                lock (_map) _map.TryGetValue(p.ProcessName, out label);
-                if (label is not null) return label;
-            }
-            catch { /* process exited mid-enumeration */ }
-            finally { p.Dispose(); }
-        }
+        foreach (var name in Service.ProcessList.Names())
+            lock (_map) if (_map.TryGetValue(name, out var label)) return label;
         return null;
     }
 }

@@ -69,8 +69,11 @@ public sealed class ControlService : IDisposable
     DateTime _lastVerify = DateTime.MinValue, _lastWrite = DateTime.MinValue, _nextAutoTest = DateTime.MinValue, _nextInit = DateTime.MinValue;
     SelfTestResult? _lastTest;
 
-    public ControlService(IPowerHardware hardware, string dataDir)
+    public ControlService(IPowerHardware hardware, string dataDir, Func<DateTime, (Service.ShutdownKind, string)>? shutdownLog = null)
     {
+        _shutdownLog = shutdownLog;
+        foreach (var (g, l) in LearnedStore.Load(Path.Combine(dataDir, "learned.json")).Games)
+            if (l.InFlight is { Co: < 0 }) UndervoltedAtCrash.Add(g);
         _hw = hardware;
         _cfgPath = Path.Combine(dataDir, "control.json");
         _statePath = Path.Combine(dataDir, "control-state.json");
@@ -89,7 +92,7 @@ public sealed class ControlService : IDisposable
             _notice = "G14 Pilot was updated to a safer design: settings are applied once when a game starts, then left alone. " +
                       "Live control has been switched off and any old undervolt values were cleared, so turn it on again when you're ready.";
         }
-        var crashes = CrashCheck.Apply(_learned, CrashCheck.Uptime(), DateTime.Now);
+        var crashes = CrashCheck.Apply(_learned, CrashCheck.Uptime(), DateTime.Now, _shutdownLog);
         if (crashes.Count > 0)
         {
             SaveLearned();
@@ -98,6 +101,13 @@ public sealed class ControlService : IDisposable
         _guard = KernelGuard.ActiveReason();
         TryInit();
     }
+
+    readonly Func<DateTime, (Service.ShutdownKind, string)>? _shutdownLog;
+    /// <summary>Games that had an undervolt in place when G14 Pilot last stopped without tidying up.</summary>
+    public HashSet<string> UndervoltedAtCrash { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>This session can't be compared fairly (unplugged): don't learn from it.</summary>
+    public void SkipLearning() { lock (_lock) _abort = true; }
 
     public bool Capable => _hw.Problem is null && _baseKnown;
     int SlowOffset => Math.Max(0, _base.SlowW - _base.SplW);

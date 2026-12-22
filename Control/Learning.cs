@@ -196,7 +196,7 @@ public static class CrashCheck
         return TimeSpan.FromMilliseconds(Environment.TickCount64);
     }
 
-    public static List<string> Apply(LearnedSet set, TimeSpan uptime, DateTime now)
+    public static List<string> Apply(LearnedSet set, TimeSpan uptime, DateTime now, Func<DateTime, (Service.ShutdownKind Kind, string Detail)>? log = null)
     {
         var notes = new List<string>();
         foreach (var (game, g) in set.Games)
@@ -211,9 +211,21 @@ public static class CrashCheck
                 continue;
             }
 
+            var kind = log?.Invoke(f.Started).Kind ?? Service.ShutdownKind.Unknown;
+            if (kind == Service.ShutdownKind.Clean)
+            {
+                g.Note = "Windows was restarted normally while this game was running, so that session wasn't counted.";
+                continue;
+            }
+
             g.Crashes++;
             g.CleanAtCo = 0;
-            if (f.Co < 0)
+            if (f.Co < 0 && kind == Service.ShutdownKind.Hard)
+            {
+                g.Co = 0; g.CoCeiling = 0;      // a confirmed crash: no second chances until you press Forget
+                g.Note = $"Windows recorded an unexpected shutdown while {game} was running with undervolt {f.Co}. Undervolting is now off for this game.";
+            }
+            else if (f.Co < 0)
             {
                 g.CoCeiling = Math.Min(0, f.Co + Tuner.UndervoltStep);   // e.g. restarted at -4 -> never beyond -2
                 g.Co = 0;

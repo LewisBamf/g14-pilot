@@ -13,6 +13,8 @@ public sealed class TrayHost
     public Action<bool> SetControlLive { get; init; } = _ => { };
     public Func<bool> OptimiserOn { get; init; } = () => false;
     public Action<bool> SetOptimiserOn { get; init; } = _ => { };
+    /// <summary>The panic button: tray menu or Ctrl+Alt+End.</summary>
+    public Action BackToStock { get; init; } = () => { };
     public Action Open { get; init; } = () => { };
     public Action Quit { get; init; } = () => { };
 }
@@ -23,7 +25,7 @@ public sealed class TrayHost
 /// </summary>
 public sealed class TrayIcon : IDisposable
 {
-    const uint WM_USER = 0x400, WM_CALLBACK = WM_USER + 1, WM_COMMAND = 0x111, WM_TIMER = 0x113, WM_CLOSE = 0x10, WM_DESTROY = 2;
+    const uint WM_USER = 0x400, WM_CALLBACK = WM_USER + 1, WM_COMMAND = 0x111, WM_TIMER = 0x113, WM_CLOSE = 0x10, WM_DESTROY = 2, WM_HOTKEY = 0x312;
     const uint WM_LBUTTONUP = 0x202, WM_RBUTTONUP = 0x205, WM_LBUTTONDBLCLK = 0x203;
     const uint NIM_ADD = 0, NIM_MODIFY = 1, NIM_DELETE = 2;
     const uint NIF_MESSAGE = 1, NIF_ICON = 2, NIF_TIP = 4, NIF_INFO = 0x10;
@@ -31,7 +33,7 @@ public sealed class TrayIcon : IDisposable
     const uint TPM_RIGHTBUTTON = 2, TPM_BOTTOMALIGN = 0x20, TPM_RETURNCMD = 0x100;
     static readonly IntPtr HWND_MESSAGE = new(-3);
 
-    const int CmdOpen = 1, CmdFanBase = 10, CmdControl = 20, CmdOptimiser = 21, CmdQuit = 99;
+    const int CmdOpen = 1, CmdFanBase = 10, CmdControl = 20, CmdOptimiser = 21, CmdStock = 30, CmdQuit = 99;
     static readonly string[] FanModes = { "auto", "silent", "normal", "gaming", "off" };
     static readonly string[] FanLabels = { "Auto (recommended)", "Silent", "Normal", "Gaming", "Laptop's own curve (off)" };
 
@@ -86,6 +88,7 @@ public sealed class TrayIcon : IDisposable
             _taskbarCreated = RegisterWindowMessage("TaskbarCreated");
             AddIcon();
             SetTimer(_hwnd, 1, 5000, IntPtr.Zero);
+            RegisterHotKey(_hwnd, 1, 0x4003, 0x23);    // Ctrl + Alt + End (no auto-repeat); if another program owns it, the menu still works
             ready.Set();
 
             while (GetMessage(out var msg, IntPtr.Zero, 0, 0) > 0)
@@ -158,6 +161,7 @@ public sealed class TrayIcon : IDisposable
                 else if (ev == WM_RBUTTONUP) ShowMenu();
                 return IntPtr.Zero;
             }
+            if (msg == WM_HOTKEY) { Task.Run(() => Safe(_host.BackToStock)); return IntPtr.Zero; }
             if (msg == WM_TIMER) { UpdateTip(); return IntPtr.Zero; }
             if (msg == _taskbarCreated && _taskbarCreated != 0) { AddIcon(); return IntPtr.Zero; }   // Explorer restarted
             if (msg == WM_CLOSE) { RemoveIcon(); DestroyWindow(hWnd); return IntPtr.Zero; }
@@ -185,6 +189,7 @@ public sealed class TrayIcon : IDisposable
         AppendMenu(menu, MF_STRING | (live ? MF_CHECKED : 0), (UIntPtr)CmdControl, "Sonos power tuning");
         AppendMenu(menu, MF_STRING | (opt ? MF_CHECKED : 0), (UIntPtr)CmdOptimiser, "Sonos optimiser");
         AppendMenu(menu, MF_SEPARATOR, UIntPtr.Zero, null);
+        AppendMenu(menu, MF_STRING, (UIntPtr)CmdStock, "Back to stock\tCtrl+Alt+End");
         AppendMenu(menu, MF_STRING, (UIntPtr)CmdQuit, "Quit (restores normal settings)");
         SetMenuDefaultItem(menu, CmdOpen, false);
 
@@ -199,6 +204,7 @@ public sealed class TrayIcon : IDisposable
             case CmdOpen: Safe(_host.Open); break;
             case CmdControl: Safe(() => _host.SetControlLive(!live)); break;
             case CmdOptimiser: Safe(() => _host.SetOptimiserOn(!opt)); break;
+            case CmdStock: Task.Run(() => Safe(_host.BackToStock)); break;
             case CmdQuit: Safe(_host.Quit); break;
             case >= CmdFanBase and < CmdFanBase + 5: Safe(() => _host.SetFanMode(FanModes[cmd - CmdFanBase])); break;
         }
@@ -267,6 +273,7 @@ public sealed class TrayIcon : IDisposable
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern UIntPtr SetTimer(IntPtr h, uint id, uint ms, IntPtr proc);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
+    [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, uint mods, uint key);
     [DllImport("user32.dll")] static extern IntPtr CreatePopupMenu();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool AppendMenu(IntPtr menu, uint flags, UIntPtr id, string? text);
     [DllImport("user32.dll")] static extern bool SetMenuDefaultItem(IntPtr menu, uint item, bool byPos);

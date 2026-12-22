@@ -18,6 +18,14 @@ public sealed class DashboardServer : IDisposable
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
+    /// <summary>The dashboard, read from the exe once, with the version number filled in.</summary>
+    static readonly Lazy<byte[]> Page = new(() =>
+    {
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("index.html") ?? throw new InvalidOperationException("index.html missing from build");
+        using var r = new StreamReader(s, Encoding.UTF8);
+        return Encoding.UTF8.GetBytes(r.ReadToEnd().Replace("{{VERSION}}", Updater.Current.ToString()));
+    });
+
     readonly HttpListener _listener;
     readonly PilotService _service;
     readonly SessionStore _store;
@@ -84,11 +92,7 @@ public sealed class DashboardServer : IDisposable
             // ---- static page ----
             if (seg.Length == 0)
             {
-                using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("index.html");
-                if (s is null) { Send(ctx, 500, "text/plain", "index.html missing from build"); return; }
-                using var ms = new MemoryStream();
-                s.CopyTo(ms);
-                Send(ctx, 200, "text/html; charset=utf-8", ms.ToArray());
+                Send(ctx, 200, "text/html; charset=utf-8", Page.Value);
                 return;
             }
 
@@ -98,7 +102,7 @@ public sealed class DashboardServer : IDisposable
             {
                 case ("GET", "live"):
                     int window = int.TryParse(req.QueryString["window"], out var w) ? w : 300;
-                    SendJson(ctx, _service.Snapshot(window));
+                    SendJson(ctx, _service.Snapshot(window, req.QueryString["lite"] == "1"));
                     return;
 
                 case ("GET", "profiles"):
@@ -126,9 +130,7 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "profiles") when seg.Length == 3:
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
-                    Control.GameProfile? profile;
-                    try { profile = JsonSerializer.Deserialize<Control.GameProfile>(json, Control.ControlConfig.Json); } catch { profile = null; }
+                    var profile = Read<Control.GameProfile>(req, Control.ControlConfig.Json);
                     if (profile is null || !SessionStore.ValidId(seg[2])) { Send(ctx, 400, "text/plain", "Bad profile"); return; }
                     _service.Control.SaveProfile(seg[2], profile);
                     SendJson(ctx, new { ok = true, effective = _service.Control.ResolveProfile(seg[2]) });
@@ -186,9 +188,7 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "fans") when seg.Length == 3 && seg[2] == "mode":
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
-                    string mode = "";
-                    try { mode = JsonDocument.Parse(json).RootElement.GetProperty("mode").GetString() ?? ""; } catch { }
+                    string mode = Text(req, "mode");
                     if (_service.Fans is null || !Fans.FanConfig.Modes.Contains(mode)) { SendJson(ctx, new { ok = false, error = "Unknown fan mode." }); return; }
                     _service.Fans.SetMode(mode, DateTime.Now);
                     SendJson(ctx, new { ok = true, fans = FansPayload() });
@@ -197,9 +197,7 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "fans") when seg.Length == 2:
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
-                    Fans.FanConfig? cfg;
-                    try { cfg = JsonSerializer.Deserialize<Fans.FanConfig>(json, Fans.FanConfig.Json); } catch { cfg = null; }
+                    var cfg = Read<Fans.FanConfig>(req, Fans.FanConfig.Json);
                     if (cfg is null || _service.Fans is null) { SendJson(ctx, new { ok = false, error = "Couldn't read those settings." }); return; }
                     var changes = _service.Fans.Update(cfg, DateTime.Now);
                     SendJson(ctx, new { ok = true, changes, fans = FansPayload() });
@@ -218,14 +216,61 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "fps"):
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
-                    bool? on = null;
-                    try { var el = JsonDocument.Parse(json).RootElement; if (el.TryGetProperty("enabled", out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False) on = v.GetBoolean(); } catch { }
+                    bool? on = Flag(req);
                     if (_service.Fps is null || on is null) { SendJson(ctx, new { ok = false, error = "Couldn't read that." }); return; }
                     _service.Fps.SetEnabled(on.Value);
                     SendJson(ctx, new { ok = true });
                     return;
                 }
+
+                case ("POST", "gpu") when seg.Length == 2:
+                    if (_service.Gpu is null || Flag(req) is not { } gpuOn) { SendJson(ctx, new { ok = false, error = "Couldn't read that." }); return; }
+                    _service.Gpu.SetEnabled(gpuOn);
+                    SendJson(ctx, new { ok = true });
+                    return;
+
+                case ("POST", "gpu") when seg.Length == 3 && seg[2] == "reset":
+                    _service.Gpu?.Reset(Text(req, "game"));
+                    SendJson(ctx, new { ok = true });
+                    return;
+
+                case ("POST", "battery"):
+                    if (_service.Battery is null || Flag(req) is not { } batOn) { SendJson(ctx, new { ok = false, error = "Couldn't read that." }); return; }
+                    _service.Battery.SetEnabled(batOn);
+                    SendJson(ctx, new { ok = true });
+                    return;
+
+                case ("POST", "stock"):
+                {
+                    var (ok, message) = seg.Length == 3 && seg[2] == "undo" ? _service.LeaveStock() : _service.BackToStock();
+                    SendJson(ctx, new { ok, message });
+                    return;
+                }
+
+                case ("POST", "crash"):
+                    _service.Crash?.Dismiss();
+                    SendJson(ctx, new { ok = true });
+                    return;
+
+                case ("GET", "reports"):
+                    SendJson(ctx, _service.Reports());
+                    return;
+
+                case ("POST", "reports"):
+                    _service.DismissReport();
+                    SendJson(ctx, new { ok = true });
+                    return;
+
+                case ("GET", "update"):
+                    SendJson(ctx, (object?)_service.Updates?.Status() ?? new { state = "off", current = Updater.Current.ToString() });
+                    return;
+
+                case ("POST", "update") when seg.Length == 3 && _service.Updates is { } up:
+                    if (seg[2] == "check") up.Check().Wait(TimeSpan.FromSeconds(25));
+                    else if (seg[2] == "install") _ = Task.Run(up.Install);
+                    else if (seg[2] == "auto" && Flag(req) is { } auto) up.SetAutoInstall(auto);
+                    SendJson(ctx, up.Status());
+                    return;
 
                 case ("POST", "diagnostics"):
                 {
@@ -250,9 +295,7 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "clock") when seg.Length == 2:
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
-                    bool? on = null;
-                    try { var el = JsonDocument.Parse(json).RootElement; if (el.TryGetProperty("enabled", out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False) on = v.GetBoolean(); } catch { }
+                    bool? on = Flag(req);
                     if (_service.Clock is null || on is null) { SendJson(ctx, new { ok = false, error = "Couldn't read that." }); return; }
                     _service.Clock.SetEnabled(on.Value);
                     SendJson(ctx, new { ok = true, clock = _service.Clock.Status() });
@@ -261,9 +304,7 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "clock") when seg.Length == 3 && seg[2] == "reset":
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
-                    string game = "";
-                    try { var el = JsonDocument.Parse(json).RootElement; if (el.TryGetProperty("game", out var v) && v.ValueKind == JsonValueKind.String) game = v.GetString() ?? ""; } catch { }
+                    string game = Text(req, "game");
                     if (_service.Clock is null) { SendJson(ctx, new { ok = false, error = "Clock management isn't available." }); return; }
                     if (game.Length == 0) _service.Clock.ResetAll(); else _service.Clock.ResetGame(game);
                     SendJson(ctx, new { ok = true, clock = _service.Clock.Status() });
@@ -290,9 +331,7 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "optimiser") when seg.Length == 2:
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
-                    Optimiser.OptimiserConfig? cfg;
-                    try { cfg = JsonSerializer.Deserialize<Optimiser.OptimiserConfig>(json, Control.ControlConfig.Json); } catch { cfg = null; }
+                    var cfg = Read<Optimiser.OptimiserConfig>(req, Control.ControlConfig.Json);
                     if (cfg is null || _service.Sonos is null) { SendJson(ctx, new { ok = false, error = "Couldn't read those settings." }); return; }
                     _service.Sonos.Update(cfg);
                     SendJson(ctx, new { ok = true, status = _service.Sonos.Status() });
@@ -313,7 +352,7 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "games"):
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
+                    var json = Body(req);
                     using var doc = JsonDocument.Parse(json);
                     string proc = (doc.RootElement.GetProperty("process").GetString() ?? "").Trim();
                     if (proc.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) proc = proc[..^4];
@@ -332,10 +371,7 @@ public sealed class DashboardServer : IDisposable
 
                 case ("POST", "control") when seg.Length == 2:
                 {
-                    var json = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
-                    Control.ControlConfig? cfg;
-                    try { cfg = JsonSerializer.Deserialize<Control.ControlConfig>(json, Control.ControlConfig.Json); }
-                    catch { cfg = null; }
+                    var cfg = Read<Control.ControlConfig>(req, Control.ControlConfig.Json);
                     if (cfg is null) { SendJson(ctx, new { ok = false, error = "Couldn't read those settings." }); return; }
                     var (ok, error) = _service.Control.Update(cfg);
                     SendJson(ctx, new { ok, error, status = _service.Control.Status() });
@@ -371,7 +407,7 @@ public sealed class DashboardServer : IDisposable
                     return;
 
                 case ("POST", "session") when seg.Length == 4 && seg[3] == "note":
-                    var body = new StreamReader(req.InputStream, Encoding.UTF8).ReadToEnd();
+                    var body = Body(req);
                     SendJson(ctx, new { ok = _store.SetNote(seg[2], body.Length > 2000 ? body[..2000] : body) });
                     return;
 
@@ -406,6 +442,21 @@ public sealed class DashboardServer : IDisposable
         {
             try { Send(ctx, 500, "text/plain", ex.Message); } catch { }
         }
+    }
+
+    // ---- reading requests ----
+    static string Body(HttpListenerRequest req) { using var r = new StreamReader(req.InputStream, Encoding.UTF8); return r.ReadToEnd(); }
+    static T? Read<T>(HttpListenerRequest req, JsonSerializerOptions o) where T : class { try { return JsonSerializer.Deserialize<T>(Body(req), o); } catch { return null; } }
+    /// <summary>The "enabled" switch in a posted body, or null if it isn't there.</summary>
+    static bool? Flag(HttpListenerRequest req)
+    {
+        try { using var d = JsonDocument.Parse(Body(req)); return d.RootElement.TryGetProperty("enabled", out var v) && v.ValueKind is JsonValueKind.True or JsonValueKind.False ? v.GetBoolean() : null; }
+        catch { return null; }
+    }
+    static string Text(HttpListenerRequest req, string name)
+    {
+        try { using var d = JsonDocument.Parse(Body(req)); return d.RootElement.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : ""; }
+        catch { return ""; }
     }
 
     static void SendJson(HttpListenerContext ctx, object value) =>

@@ -79,7 +79,8 @@ if (-not $iscc) {
     exit 0
 }
 
-& $iscc "installer\G14Pilot.iss"
+$version = ([xml](Get-Content G14Pilot.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+& $iscc "/DAppVersion=$version" "installer\G14Pilot.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
 Write-Host "Installer: dist\G14Pilot-Setup.exe" -ForegroundColor Green
 

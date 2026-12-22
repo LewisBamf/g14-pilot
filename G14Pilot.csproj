@@ -10,7 +10,11 @@
     <AssemblyName>G14Pilot</AssemblyName>
     <InvariantGlobalization>true</InvariantGlobalization>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <Version>0.9.1</Version>
+    <Version>0.9.8</Version>
+    <!-- One steady background app: a small memory footprint matters more than peak speed. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <ApplicationIcon>Tray\app.ico</ApplicationIcon>
   </PropertyGroup>
 

@@ -1,6 +1,9 @@
 ; Inno Setup script for G14 Pilot. Build with build.ps1 (or open this in the Inno Setup compiler after running dotnet publish).
 #define AppName "G14 Pilot"
-#define AppVersion "0.9.1"
+; build.ps1 passes the version in from G14Pilot.csproj, so it only lives in one place.
+#ifndef AppVersion
+  #define AppVersion "0.0.0"
+#endif
 #define AppExe "G14Pilot.exe"
 
 [Setup]
@@ -18,6 +21,8 @@ OutputBaseFilename=G14Pilot-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+CloseApplications=force
+RestartApplications=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayName={#AppName}
@@ -41,6 +46,9 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -Fil
 Filename: "schtasks.exe"; Parameters: "/Run /TN ""G14 Pilot"""; Flags: runhidden waituntilterminated
 Filename: "{app}\{#AppExe}"; Parameters: "--open"; Description: "Open the dashboard"; Flags: postinstall nowait skipifsilent runasoriginaluser
 
+[UninstallDelete]
+Type: filesandordirs; Name: "{app}\update"
+
 [UninstallRun]
 Filename: "{app}\{#AppExe}"; Parameters: "--quit"; Flags: runhidden skipifdoesntexist; RunOnceId: "StopG14Pilot"
 Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Unregister-ScheduledTask -TaskName 'G14 Pilot' -Confirm:$false -ErrorAction SilentlyContinue"""; Flags: runhidden; RunOnceId: "RemoveG14PilotTask"
@@ -56,7 +64,7 @@ begin
   if FileExists(Exe) then
   begin
     Exec(Exe, '--quit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Sleep(2500);
+    Sleep(1500);   // --quit already waits for the old copy to finish
   end;
   Result := '';
 end;

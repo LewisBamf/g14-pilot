@@ -49,6 +49,15 @@ public sealed class SessionRecord
     public double? Low1Fps { get; set; }
     public int? Stutters { get; set; }
     public int? ClockCapMhz { get; set; }
+    public int? GpuCapMhz { get; set; }
+    /// <summary>CPU power limit Sonos set for the session (W).</summary>
+    public int? PowerW { get; set; }
+    public string? FanMode { get; set; }
+    public int? CpuTemp { get; set; }
+    public int? GpuTemp { get; set; }
+    public int? CpuClock { get; set; }
+    public bool OnBattery { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore] public bool Tuned => ClockCapMhz > 0 || GpuCapMhz > 0 || PowerW > 0;
 }
 
 public sealed class InsightHistory { public List<SessionRecord> Sessions { get; set; } = new(); }
@@ -78,7 +87,7 @@ public sealed class InsightEngine
     DateTime _last = DateTime.MinValue;
 
     // this session
-    readonly List<(int cpuT, int clock, int util, int cpuRpm, int cpuPct, int gpuRpm, int gpuPct)> _samples = new();
+    readonly List<(int cpuT, int clock, int util, int cpuRpm, int cpuPct, int gpuRpm, int gpuPct, int gpuT)> _samples = new();
     int _n;
     DateTime _start;
     List<Insight> _longTerm = new();
@@ -159,7 +168,7 @@ public sealed class InsightEngine
 
             // ---- keep a sample every 5 s for the end-of-session summary ----
             if (++_n % 5 == 0 && _samples.Count < 4000)
-                _samples.Add((cpu, r.CpuClockMhz, r.CpuUtilPct, r.CpuFanRpm, cpuPct, r.GpuFanRpm, gpuPct));
+                _samples.Add((cpu, r.CpuClockMhz, r.CpuUtilPct, r.CpuFanRpm, cpuPct, r.GpuFanRpm, gpuPct, gpu));
         }
     }
 
@@ -195,17 +204,24 @@ public sealed class InsightEngine
     public int SoakMinutes { get { lock (_lock) return (int)(_hotSec / 60); } }
     public int SoakLevel { get { lock (_lock) return _level; } }
 
-    public void EndSession(string game, DateTime now, G14Pilot.Fps.FpsSnapshot? fps = null, int clockCap = 0)
+    /// <summary>Files the finished session and returns its record, or null if it was too short to mean anything (under 5 minutes).</summary>
+    public SessionRecord? EndSession(string game, DateTime now, G14Pilot.Fps.FpsSnapshot? fps = null, Action<SessionRecord>? fill = null)
     {
         lock (_lock)
         {
             _hotSec = 0; _coolSec = 0; _level = 0; _soakBest = _soakNow = _soakDips = 0;
             double minutes = (_last - _start).TotalMinutes;   // from reading times, not the wall clock
-            if (minutes >= 10 && _samples.Count >= 100)
+            SessionRecord? saved = null;
+            if (minutes >= 5 && _samples.Count >= 50)
             {
                 var rec = new SessionRecord { Date = now, Game = game, Minutes = Math.Round(minutes, 1) };
                 if (fps is { Frames: > 1000 }) { rec.AvgFps = fps.SessionAvgFps; rec.Low1Fps = fps.SessionLow1Fps; rec.Stutters = fps.SessionStutters; }
-                if (clockCap > 0) rec.ClockCapMhz = clockCap;
+                fill?.Invoke(rec);
+                int? Typical(IEnumerable<int> v) { var a = v.Where(x => x > 0).Select(x => (double)x).ToList(); return a.Count >= 20 ? (int)Median(a) : null; }
+                var steady = _samples.Skip(12).ToList();       // the first minute is loading
+                rec.CpuTemp = Typical(steady.Select(x => x.cpuT));
+                rec.GpuTemp = Typical(steady.Select(x => x.gpuT));
+                rec.CpuClock = Typical(steady.Where(x => x.util >= ClockWatch.BusyUtil).Select(x => x.clock));
 
                 // fan health: RPM per commanded %, only when the fan was commanded >= 60 % and holding steady
                 rec.CpuRpmPerPct = RpmPerPct(_samples.Select(x => (x.cpuRpm, x.cpuPct)));
@@ -221,15 +237,14 @@ public sealed class InsightEngine
                     rec.CoolCpuClock = (int)Median(hot.Select(x => (double)x.clock));
                     rec.CoolCpuUtil = (int)Median(hot.Select(x => (double)x.util));
                 }
-                if (rec.CpuRpmPerPct is not null || rec.CoolCpuTemp is not null)
-                {
-                    _hist.Sessions.Add(rec);
-                    if (_hist.Sessions.Count > 80) _hist.Sessions.RemoveRange(0, _hist.Sessions.Count - 80);
-                    try { Disk.WriteAtomic(_path, JsonSerializer.Serialize(_hist)); } catch { }
-                    _longTerm = Evaluate(_hist.Sessions);
-                }
+                _hist.Sessions.Add(rec);
+                if (_hist.Sessions.Count > 200) _hist.Sessions.RemoveRange(0, _hist.Sessions.Count - 200);
+                try { Disk.WriteAtomic(_path, JsonSerializer.Serialize(_hist)); } catch { }
+                _longTerm = Evaluate(_hist.Sessions);
+                saved = rec;
             }
             _samples.Clear();
+            return saved;
         }
     }
 
@@ -266,8 +281,9 @@ public sealed class InsightEngine
 
     // ------------------------------------------------------------------ long-term rules
 
-    public static List<Insight> Evaluate(IReadOnlyList<SessionRecord> sessions)
+    public static List<Insight> Evaluate(IReadOnlyList<SessionRecord> all)
     {
+        var sessions = all.Where(s => !s.OnBattery).ToList();   // unplugged laptops run slower and cooler: not comparable
         var res = new List<Insight>();
 
         foreach (var (name, pick) in new (string, Func<SessionRecord, double?>)[] { ("CPU", s => s.CpuRpmPerPct), ("GPU", s => s.GpuRpmPerPct) })
