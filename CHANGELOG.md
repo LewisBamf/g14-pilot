@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.10
+
+- **Fixed:** the Fans page said it couldn't read the curve back, even though the laptop had accepted it. Some G14 firmware appears to report only its factory curve, so that check never could pass.
+- In its place, G14 Pilot compares the real fan speed with what the curve asks for, and only speaks up if a fan stays far too slow.
+
 ## v0.9.9
 
 - **New look.** A sidebar app with flat cards, half dials and big numbers, in plum or warm cream. The design rules are written down in `DESIGN.md`.

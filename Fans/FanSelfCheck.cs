@@ -249,7 +249,15 @@ public static class FanSelfCheck
         fm.Tick(t, false);
         for (int i = 1; i <= 200; i++) fm.Tick(t.AddSeconds(i), false);
         var st = fm.Status(t, false);
-        Check(!st.Verified && st.Warnings.Any(w => w.Contains("couldn't read the curve back")) && hw.Writes == 2 && !st.Tripped, "warns, but doesn't re-apply in a loop");
+        Check(!st.Verified && st.Warnings.Count == 0 && hw.Writes == 2 && !st.Tripped, "no false alarm, and no re-applying in a loop");
+        for (int i = 201; i <= 230; i++) fm.Tick(t.AddSeconds(i), false, 88, 60, 5600, 3500);
+        Check(fm.Status(t, false).Warnings.Count == 0, "fans at the speed asked for: nothing to say");
+        for (int i = 231; i <= 245; i++) fm.Tick(t.AddSeconds(i), false, 88, 60, 2000, 3500);
+        Check(fm.Status(t, false).Warnings.Count == 0, "a fan still spinning up isn't reported");
+        for (int i = 246; i <= 260; i++) fm.Tick(t.AddSeconds(i), false, 88, 60, 2000, 3500);
+        Check(fm.Status(t, false).Warnings.Any(w => w.Contains("slower than the curve asks")), "a fan that stays slow is reported");
+        for (int i = 261; i <= 263; i++) fm.Tick(t.AddSeconds(i), false, 88, 60, 5600, 3500);
+        Check(fm.Status(t, false).Warnings.Count == 0, "and the message clears once it speeds up");
         fm.Release();
     }
 

@@ -42,7 +42,8 @@ public sealed class FanManager : IDisposable
     bool _verified, _wasTripped;
     int _modeAtApply = -1;
     readonly List<DateTime> _reapplies = new();
-    DateTime? _extremeSince, _noRespSince;
+    DateTime? _extremeSince, _noRespSince, _slowSince;
+    bool _slow;
     FanCurve? _fwCpu, _fwGpu;
     int _cpuRpm = -1, _gpuRpm = -1, _cpuT = -1, _gpuT = -1, _origPerf = -1, _peakCpu, _peakGpu, _perfNow = -1;
     bool _ghelper;
@@ -243,6 +244,7 @@ public sealed class FanManager : IDisposable
 
             Watchdog(now, cpuTemp, gpuTemp, cpuRpm, gpuRpm);
             if (_tripUntil > now) return;
+            CheckFollowing(now);
 
             // something else (Fn+F5, G-Helper) changed the laptop's mode -> it throws our curves away
             if (now >= _nextModeCheck)
@@ -287,6 +289,15 @@ public sealed class FanManager : IDisposable
         _noRespSince = hot && stalled ? _noRespSince ?? now : null;
         if (_noRespSince is { } n && (now - n).TotalSeconds >= 10)
             Trip(now, $"It's {Math.Max(cpu, gpu)}\u00B0C but the fans are barely turning ({Math.Max(cpuRpm, gpuRpm)} RPM).");
+    }
+
+    /// <summary>Are the fans doing what the curve asks? Some G14 firmware only ever reports its factory curve, so the speed is the real proof.</summary>
+    void CheckFollowing(DateTime now)
+    {
+        var (cpu, gpu) = CommandedPct();
+        bool Lagging(int pct, int rpm) => pct >= 60 && rpm >= 0 && rpm < pct * 30;     // full speed is roughly 60 rpm per %
+        _slowSince = Lagging(cpu, _cpuRpm) || Lagging(gpu, _gpuRpm) ? _slowSince ?? now : null;
+        _slow = _slowSince is { } s && (now - s).TotalSeconds >= 20;
     }
 
     void Trip(DateTime now, string reason)
@@ -370,6 +381,7 @@ public sealed class FanManager : IDisposable
         var back = _hw.ReadCurve(Fan.Cpu, _hw.ReadPerfMode());
         _verified = back is not null && back.SameAs(cpu);
         _modeAtApply = _hw.ReadPerfMode(); _perfNow = _modeAtApply;
+        _slowSince = null; _slow = false;
         _applied = name; _appliedAt = now; _why = why; _nextModeCheck = now.AddSeconds(5); _nextReadback = now.AddSeconds(60);
         Say("act", $"Fans: {Cap(name)} curve applied. {why}");
     }
@@ -411,8 +423,8 @@ public sealed class FanManager : IDisposable
                 warnings.Add("G-Helper is running. If its \"Apply Fan Curve\" box is ticked it will fight Sonos over the fans. Untick it, or quit G-Helper.");
             if (_cfg.Mode != "off" && _applied != "firmware" && _perfNow is 0 or 2 && _cfg.PerfMode == "keep")
                 warnings.Add($"The laptop is in {PerfName(_perfNow)} mode, and its firmware limits how fast the fans can spin in that mode (G-Helper's Turbo lets them run faster). Tick \"Switch the laptop to Turbo while fan control is on\" below, or put it in Turbo yourself.");
-            if (_cfg.Mode != "off" && _applied != "firmware" && !_verified)
-                warnings.Add("I couldn't read the curve back from the laptop, so I can't double-check it was accepted (the watchdog still works).");
+            if (_cfg.Mode != "off" && _applied != "firmware" && _slow)
+                warnings.Add("The fans are turning much slower than the curve asks for. If it carries on, check the vents for dust, or pick Stock.");
             int cpuPct = -1, gpuPct = -1;
             if (_applied != "firmware" && _hw.Available)
             {

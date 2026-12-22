@@ -111,7 +111,6 @@ If anything feels wrong, press **Back to stock** in the bottom left.
 
 Everything is tested against a simulated laptop on every build. These parts still need confirming on a real one:
 
-- Installing an update from inside the app
 - GPU easing, and whether the graphics driver accepts the clock cap
 - Battery mode, crash detection from the Windows log, and the Ctrl+Alt+End shortcut
 
