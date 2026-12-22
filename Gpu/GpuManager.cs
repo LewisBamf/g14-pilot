@@ -27,9 +27,8 @@ public sealed record GpuGameDto(string Game, int CapMhz, int NormalMhz, double N
 public sealed record GpuStatus(bool Enabled, bool Available, string? Problem, int CapMhz, List<GpuGameDto> Games);
 
 /// <summary>
-/// The CPU and GPU share the same heatpipes. In a game where the CPU is hot but the GPU is loafing (CS2, say), slowing the GPU a little
-/// leaves more cooling for the CPU. Sonos only tries it where the frame rate is being measured, moves in 10% steps between sessions,
-/// and goes back up the moment a step costs frames. The cap is set once at game start; during a game it is only ever lifted, never tightened.
+/// CPU and GPU share heatpipes, so slowing an under-used GPU leaves more cooling for a hot CPU. Only tried where fps is measured,
+/// in 10% steps between sessions, backing off if frames are lost. During a game the cap is only ever lifted.
 /// </summary>
 public sealed class GpuManager
 {

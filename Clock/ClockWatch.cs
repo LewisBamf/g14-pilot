@@ -9,10 +9,8 @@ public sealed record ClockStats(int BusySamples, double Minutes, int Median, int
 }
 
 /// <summary>
-/// Watches the CPU clock during a session and answers two questions in plain numbers:
-///  - is the CPU being held back right now? (clock well below the best it has sustained this session, or repeatedly dropping while hot)
-///  - how much did the clock swing while busy? (a CPU that boosts, overheats, drops, recovers and repeats has a big swing)
-/// Only samples where the CPU was busy count, because an idle CPU clocks down on purpose.
+/// Tells whether the CPU is being held back right now, and how much its clock swings.
+/// Only busy samples count, because an idle CPU clocks down on purpose.
 /// </summary>
 public sealed class ClockWatch
 {

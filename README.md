@@ -2,7 +2,7 @@
 
 # G14 Pilot
 
-**Steadier games, less heat, no fiddling. For the ASUS ROG Zephyrus G14.**
+**A fan, clock and power manager for the ASUS ROG Zephyrus G14 that tunes itself to each game you play.**
 
 [![Build](https://github.com/LewisBamf/g14-pilot/actions/workflows/build.yml/badge.svg)](https://github.com/LewisBamf/g14-pilot/actions/workflows/build.yml)
 [![Latest release](https://img.shields.io/github/v/release/LewisBamf/g14-pilot?color=0f766e)](https://github.com/LewisBamf/g14-pilot/releases/latest)
@@ -10,7 +10,7 @@
 
 [**Download the installer**](https://github.com/LewisBamf/g14-pilot/releases/latest/download/G14Pilot-Setup.exe) · [What's new](CHANGELOG.md) · [Report a problem](https://github.com/LewisBamf/g14-pilot/issues)
 
-<img src="docs/screenshots/main-dark.webp" alt="G14 Pilot's main screen in dark mode: temperature dials, the Sonos screen, fan knob and switches" width="860">
+<img src="docs/screenshots/main-dark.webp" alt="G14 Pilot's home screen in dark mode: key numbers, temperature dials, a graph, fan modes and switches" width="860">
 
 </div>
 
@@ -41,45 +41,47 @@ G14 Pilot watches your laptop while you play, tells you in plain words why perfo
 ## First week
 
 1. **Just play.** Straight after installing, it mostly watches. The steady clock steps in only for games where it has seen the CPU swing.
-2. **Fans, when you're ready.** In G-Helper, untick **Apply Fan Curve** (or close G-Helper), then turn the fan knob to **Auto**.
+2. **Fans, when you're ready.** In G-Helper, untick **Apply Fan Curve** (or close G-Helper), then pick **Auto** under Fans.
 3. **Power tuning, if you want more.**
    1. Install the PawnIO driver: `winget install namazso.PawnIO`. Skip this if G-Helper's Ryzen limits already work for you.
    2. In G-Helper, untick **Apply Power Limits**, or the two will fight.
-   3. Go to **Menu → Sonos settings → Run self-test**, with no game running. Then turn on live control.
+   3. Go to **Sonos → Power tuning → Run self-test**, with no game running. Then turn it on.
 4. **Leave undervolt learning off** until you've had plenty of trouble-free sessions. It's the one setting here that can crash a PC.
 
-If anything feels wrong, use **Menu → Back to stock**.
+If anything feels wrong, press **Back to stock** in the bottom left.
 
-## The main screen
+## The home screen
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/main-light.webp" alt="The main screen in light mode"><br><sub>Light mode. The moon button switches.</sub></td>
+<td width="50%"><img src="docs/screenshots/main-light.webp" alt="The home screen in light mode"><br><sub>Light mode. The moon button switches.</sub></td>
 <td width="50%"><img src="docs/screenshots/report-card.webp" alt="A report card shown after a game closes"><br><sub>A report card, shown when a game closes.</sub></td>
 </tr>
 </table>
 
 | Part | What it tells you |
 |---|---|
-| **Temperature dials** | Teal is fine, amber is getting hot, red is at the limit. |
-| **Middle screen** | What Sonos is thinking, the last 5 minutes of temperatures, and your fps, 1% low and stutters. |
-| **Thermal headroom** | How many degrees are left before the CPU has to slow down. |
-| **Fan knob** | Click a name, click the knob, or scroll on it. **Stock** is the laptop's own curve. |
-| **Switches** | Steady clock, frame rate capture, and the optimiser, which lowers the priority of background apps while you play. |
-| **Bottom line** | The one thing worth knowing right now. |
+| **Line at the top** | The one thing worth knowing right now. |
+| **Numbers** | Fps, 1% low, stutters and clocks while you play. Between games, how the last one went. |
+| **Dials** | The striped part is how far you are from the limit. They turn from violet to coral when it's getting hot. |
+| **What Sonos is doing** | Its latest decision in plain words, and switches for steady clock, frame rate and quieting background apps. |
+| **Fans** | Pick a mode. **Stock** is the laptop's own curve. |
+| **Back to stock** | Bottom left on every page. Puts everything back to normal. |
 
-## Everything else is in the menu
+## The other pages
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/fans.webp" alt="Fan curve editor"><br><sub><b>Fan curves.</b> Drag the dots. The red area is off limits.</sub></td>
-<td width="50%"><img src="docs/screenshots/sessions.webp" alt="Report cards and session list"><br><sub><b>Sessions.</b> Report cards, and every game you've played.</sub></td>
+<td width="50%"><img src="docs/screenshots/fans.webp" alt="Fan curve editor"><br><sub><b>Fans.</b> Drag the dots. The red area is off limits.</sub></td>
+<td width="50%"><img src="docs/screenshots/sessions.webp" alt="Report cards and session list"><br><sub><b>Report cards.</b> How each game ran, and every session.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/sonos.webp" alt="Sonos settings page"><br><sub><b>Sonos settings.</b> Tuning, GPU easing, battery mode, updates.</sub></td>
-<td><img src="docs/screenshots/menu.webp" alt="The menu"><br><sub><b>The menu.</b> Also live details and per-game profiles.</sub></td>
+<td><img src="docs/screenshots/profiles.webp" alt="Game profiles page"><br><sub><b>Game profiles.</b> One game at a time, and what's been learned.</sub></td>
+<td><img src="docs/screenshots/sonos.webp" alt="Sonos page"><br><sub><b>Sonos.</b> Power tuning, steady clock, GPU easing.</sub></td>
 </tr>
 </table>
+
+**Settings** has light and dark mode, battery mode, updates, the Vanguard check and diagnostics. High contrast and keyboard help are in there under **Accessibility**.
 
 <sub>Screenshots use simulated games, so the numbers aren't results from a real laptop.</sub>
 
@@ -97,13 +99,13 @@ If anything feels wrong, use **Menu → Back to stock**.
 
 | Problem | Try this |
 |---|---|
-| Valorant says "Your game requires a system restart" | **Sonos settings → Check Vanguard now**. Usually Vanguard's driver isn't running: do a full restart, then reinstall Vanguard if that doesn't help. |
-| Fans are quieter than with G-Helper | **Fan curves →** tick **Switch the laptop to Turbo while fan control is on**. |
+| Valorant says "Your game requires a system restart" | **Settings → Check Vanguard now**. Usually Vanguard's driver isn't running: do a full restart, then reinstall Vanguard if that doesn't help. |
+| Fans are quieter than with G-Helper | On **Fans**, tick **Switch the laptop to Turbo while fan control is on**. |
 | Fans keep changing by themselves | G-Helper is probably fighting it. Untick **Apply Fan Curve** there. |
-| No fps shown in a game | Check **Frame rate** is on. If Sonos settings says it's unavailable, run the installer again. |
+| No fps shown in a game | Check **Frame rate** is on. If the Sonos page says it's unavailable, run the installer again. |
 | Power tuning says "Unavailable" | Install PawnIO (see [First week](#first-week)), then restart G14 Pilot. |
 | CPU sits at 95°C or more whatever you do | Likely dust or dried thermal paste. Sonos tells you when settings can't fix it. |
-| Anything else | **Sonos settings → Create diagnostics file**, then [open an issue](https://github.com/LewisBamf/g14-pilot/issues). Look through the zip before attaching it: issues are public, and it includes your session logs. |
+| Anything else | **Settings → Create diagnostics file**, then [open an issue](https://github.com/LewisBamf/g14-pilot/issues). Look through the zip before attaching it: issues are public, and it includes your session logs. |
 
 ## What hasn't been proven yet
 
@@ -119,7 +121,7 @@ Everything is tested against a simulated laptop on every build. These parts stil
 
 ## How it works
 
-One C# (.NET 8) program: a background service, a dashboard served only to your own PC (`localhost`, port 5114 or the next free one), and a tray icon. The dashboard is a single embedded HTML file, opened in an Edge or Chrome app window.
+One C# (.NET 8) program: a background service, a dashboard served only to your own PC (`localhost`, port 5114 or the next free one), and a tray icon. The dashboard (`Web/index.html`, `app.css`, `app.js`) is built into the exe and opens in an Edge or Chrome app window. [DESIGN.md](DESIGN.md) has the design rules.
 
 | Folder | What's in it |
 |---|---|

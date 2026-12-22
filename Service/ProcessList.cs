@@ -3,8 +3,8 @@ using System.Diagnostics;
 namespace G14Pilot.Service;
 
 /// <summary>
-/// One shared list of running program names. Game detection, the anti-cheat guard and the G-Helper check all need it every few seconds;
-/// listing every process is the most expensive thing G14 Pilot does while idle, so it's done once and shared for a moment.
+/// One shared, briefly cached list of running programs. Several parts need it every few seconds,
+/// and reading it is the most expensive thing G14 Pilot does while idle.
 /// </summary>
 public static class ProcessList
 {

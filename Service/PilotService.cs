@@ -178,7 +178,7 @@ public sealed class PilotService
 
     public ControlService Control => _control;
 
-    // ------------------------------------------------------------------ battery mode
+    // battery mode
 
     bool _onBattery, _sessionOnBattery;
     int _batteryPct = -1;
@@ -209,7 +209,7 @@ public sealed class PilotService
 
     public BatteryStatus? BatteryNow() => Battery is null ? null : new(Battery.Enabled, PowerSource.Read().OnBattery, _batteryPct, _onBattery);
 
-    // ------------------------------------------------------------------ report card
+    // report card
 
     ReportDto? _report;
     DateTime _reportAt;
@@ -222,7 +222,7 @@ public sealed class PilotService
         return h.GroupBy(x => x.Game, StringComparer.OrdinalIgnoreCase).Select(g => ReportCard.Build(g.Last(), h)).OrderByDescending(r => r.Date).ToList();
     }
 
-    // ------------------------------------------------------------------ back to stock
+    // back to stock
 
     /// <summary>What was switched on before "Back to stock", so it can all be switched on again with one click.</summary>
     sealed class StockMemory { public string FanMode { get; set; } = "off"; public bool Power { get; set; } public bool Clock { get; set; } public bool Gpu { get; set; } public bool Optimiser { get; set; } public bool Battery { get; set; } }

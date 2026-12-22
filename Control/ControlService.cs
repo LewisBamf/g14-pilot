@@ -27,17 +27,9 @@ public sealed record ControlStatus(
     bool SupportsTemp);
 
 /// <summary>
-/// Applies each game's settings ONCE, the moment the game is detected, then leaves the CPU completely alone until the game closes.
-/// Nothing is written or read through the kernel driver while you play (the driver is closed again straight after the preset goes in).
-/// What gets applied comes from earlier sessions: after every game G14 Pilot looks at how hot it ran and nudges the next preset one small step.
-/// A PC restart during a session is treated as a crash: that game's undervolt is reset and capped below the value that failed.
-/// It can only act if ALL of these hold:
-///   1. the hardware reports its CPU limits back as plausible watts,
-///   2. a self-test this run proved a change is accepted AND read back correctly,
-///   3. the user switched Live on and the game's profile allows kernel access,
-///   4. no anti-cheat guard is active and no other program is fighting over the limits.
-/// Before the first change the original values are saved to disk; they are restored when the game closes, when the app
-/// quits, on the kill switch, on any pause, when a guarded game starts, and at next start if the app died while changed.
+/// Applies each game's settings once when it's detected, then leaves the CPU alone until it closes. The kernel driver is closed straight after.
+/// It only acts if the hardware reports plausible limits, this run's self-test passed, power tuning is on, the profile allows the driver,
+/// and no anti-cheat guard or rival program is active. Originals are saved to disk first and restored on close, quit, pause, or the next start after a crash.
 /// </summary>
 public sealed class ControlService : IDisposable
 {
@@ -90,7 +82,7 @@ public sealed class ControlService : IDisposable
             ProfileStore.Save(_profilesPath, _profiles);
             _cfg.Save(_cfgPath);
             _notice = "G14 Pilot was updated to a safer design: settings are applied once when a game starts, then left alone. " +
-                      "Live control has been switched off and any old undervolt values were cleared, so turn it on again when you're ready.";
+                      "Power tuning has been switched off and any old undervolt values were cleared, so turn it on again when you're ready.";
         }
         var crashes = CrashCheck.Apply(_learned, CrashCheck.Uptime(), DateTime.Now, _shutdownLog);
         if (crashes.Count > 0)
@@ -134,7 +126,7 @@ public sealed class ControlService : IDisposable
         _open = false;
     }
 
-    // ------------------------------------------------------------------ startup / recovery
+    // startup / recovery
 
     void TryInit()
     {
@@ -164,11 +156,11 @@ public sealed class ControlService : IDisposable
                 static string Show(int w) => Safety.PlausibleW(w) ? $"{w} W" : "not reported";
                 if (_baseKnown)
                 {
-                    _message = $"CPU limits read OK through {_hw.Name} (SPL {_base.SplW} W, sPPT {_base.SlowW} W). Run the self-test to allow live control.";
+                    _message = $"CPU limits read OK through {_hw.Name} (SPL {_base.SplW} W, sPPT {_base.SlowW} W). Run the self-test to allow power tuning.";
                 }
                 else
                 {
-                    _unavailable = $"Couldn't read your CPU's power limits through {_hw.Name} (SPL: {Show(_base.SplW)}, sPPT: {Show(_base.SlowW)}), so live control stays off. Nothing else is affected.";
+                    _unavailable = $"Couldn't read your CPU's power limits through {_hw.Name} (SPL: {Show(_base.SplW)}, sPPT: {Show(_base.SlowW)}), so power tuning stays off. Nothing else is affected.";
                     _message = _unavailable;
                 }
             }
@@ -184,7 +176,7 @@ public sealed class ControlService : IDisposable
         _baseKnown = Safety.PlausibleW(r.SplW) && Safety.PlausibleW(r.SlowW);
     }
 
-    // ------------------------------------------------------------------ status / config / profiles
+    // status / config / profiles
 
     public ControlStatus Status()
     {
@@ -274,8 +266,8 @@ public sealed class ControlService : IDisposable
             var next = requested.Normalised();
             if (next.Mode == ControlMode.Live)
             {
-                if (!Capable) return (false, "Live control isn't available here (see the message above).");
-                if (!_verified) return (false, "Run the control self-test first. Live control only switches on after it passes.");
+                if (!Capable) return (false, "Power tuning isn't available here (see the message above).");
+                if (!_verified) return (false, "Run the control self-test first. Power tuning only switches on after it passes.");
             }
 
             bool wasLive = _cfg.Mode == ControlMode.Live;
@@ -285,17 +277,17 @@ public sealed class ControlService : IDisposable
             if (wasLive && next.Mode == ControlMode.Off)
             {
                 _abort = true;
-                RestoreAll("live control switched off", null);
+                RestoreAll("power tuning switched off", null);
                 _sessionActive = false;
                 CloseHw();
-                _message = "Live control is off. Your normal settings are back.";
+                _message = "Power tuning is off. Your normal settings are back.";
             }
-            if (next.Mode == ControlMode.Live) { _paused = false; _message = "Live control is on."; }
+            if (next.Mode == ControlMode.Live) { _paused = false; _message = "Power tuning is on."; }
             return (true, null);
         }
     }
 
-    // ------------------------------------------------------------------ anti-cheat guard
+    // anti-cheat guard
 
     /// <summary>Called every few seconds with the reason a guarded game is running, or null.</summary>
     public void SetGuard(string? reason, Action<ControlAction>? sink = null)
@@ -317,7 +309,7 @@ public sealed class ControlService : IDisposable
         }
     }
 
-    // ------------------------------------------------------------------ self-test
+    // self-test
 
     /// <summary>
     /// Proves the control path works without changing anything lasting: read the limits, set them 1 W lower,
@@ -338,7 +330,7 @@ public sealed class ControlService : IDisposable
             if (sessionActive) return Done(false, "Not while a game is being monitored. Run it from the desktop before you start a game.");
             if (_guard is not null) return Done(false, $"Not while {_guard}. The driver isn't touched in that case.");
             if (!_initDone) TryInit();
-            if (!Capable) return Done(false, !string.IsNullOrEmpty(_unavailable) ? _unavailable : "Live control isn't available on this laptop.");
+            if (!Capable) return Done(false, !string.IsNullOrEmpty(_unavailable) ? _unavailable : "Power tuning isn't available on this laptop.");
             if (!OpenHw()) return Done(false, _hw.Problem ?? "Couldn't open the power backend.");
 
             try
@@ -369,8 +361,8 @@ public sealed class ControlService : IDisposable
 
                 if (!restored)
                     return Done(false, $"The test couldn't confirm your original limits ({cur.SplW} W) were restored. They're saved and will be retried; if in doubt, open G-Helper and re-apply your profile.");
-                if (!wrote) return Done(false, "The hardware refused the change. Live control stays off.");
-                if (!sawChange) return Done(false, "The change was accepted but the hardware didn't report it back, so G14 Pilot couldn't tell whether it worked. Live control stays off.");
+                if (!wrote) return Done(false, "The hardware refused the change. Power tuning stays off.");
+                if (!sawChange) return Done(false, "The change was accepted but the hardware didn't report it back, so G14 Pilot couldn't tell whether it worked. Power tuning stays off.");
 
                 _message = "Control self-test passed: changes are accepted and reported back. Your limits are unchanged.";
                 return Done(true, $"Passed. Set {test.SplW} W, read it back, restored {cur.SplW} W (sPPT {cur.SlowW} W) and confirmed.");
@@ -405,7 +397,7 @@ public sealed class ControlService : IDisposable
         if (test) SelfTest(sessionActive: false);
     }
 
-    // ------------------------------------------------------------------ sessions
+    // sessions
 
     sealed record Preset(int SplW, int Co, int TempC)
     {
@@ -703,7 +695,7 @@ public sealed class ControlService : IDisposable
         _preset = null;
     }
 
-    // ------------------------------------------------------------------ restore
+    // restore
 
     bool RestoreAll(string why, Action<ControlAction>? sink)
     {
@@ -771,21 +763,21 @@ public sealed class ControlService : IDisposable
         }
     }
 
-    /// <summary>Kill switch: turn live control off and restore immediately.</summary>
+    /// <summary>Kill switch: turn power tuning off and restore immediately.</summary>
     public (bool ok, string message) KillSwitch()
     {
         lock (_lock)
         {
-            if (!Capable) return (true, "Live control isn't available here, so nothing has been changed.");
+            if (!Capable) return (true, "Power tuning isn't available here, so nothing has been changed.");
             _cfg.Mode = ControlMode.Off;
             _cfg.Save(_cfgPath);
             _abort = true;
             _sessionActive = false;
             _preset = null;
-            if (!_state.Modified) { _message = "Live control is off. Nothing was changed, so nothing needed restoring."; CloseHw(); return (true, _message); }
+            if (!_state.Modified) { _message = "Power tuning is off. Nothing was changed, so nothing needed restoring."; CloseHw(); return (true, _message); }
             bool ok = RestoreAll("restore button", null);
             CloseHw();
-            _message = ok ? "Live control is off. Your normal settings are back." : "Couldn't confirm your normal settings were restored. Open G-Helper and re-apply your profile.";
+            _message = ok ? "Power tuning is off. Your normal settings are back." : "Couldn't confirm your normal settings were restored. Open G-Helper and re-apply your profile.";
             return (ok, _message);
         }
     }

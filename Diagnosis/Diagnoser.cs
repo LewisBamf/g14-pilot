@@ -71,7 +71,7 @@ public sealed class Diagnoser
         bool hwFlag = r.GpuThrottle.HasFlag(GpuThrottle.HwSlowdown) || r.GpuThrottle.HasFlag(GpuThrottle.HwPowerBrake);
         bool gpuBusy = r.GpuUtilPct >= _t.GpuBusyUtilPct;
 
-        // ---- statistics for the end-of-session summary and the Advisor ----
+        // statistics for the end-of-session summary and the Advisor
         if (r.CpuTempC > 0) { _cpuTempSum += r.CpuTempC * dt; _cpuTempMax = Math.Max(_cpuTempMax, r.CpuTempC); }
         if (r.GpuTempC > 0) { _gpuTempSum += r.GpuTempC * dt; _gpuTempMax = Math.Max(_gpuTempMax, r.GpuTempC); }
         if (cpuHot) { _cpuHotSec += dt; _firstCpuHot ??= r.Time; }
@@ -102,7 +102,7 @@ public sealed class Diagnoser
                     "A cool start would give a few minutes of higher clocks; compare sessions that start from a similar temperature.");
         }
 
-        // ---- rule 1: CPU at its thermal limit and clocks have fallen ----
+        // rule 1: CPU at its thermal limit and clocks have fallen
         int cpuPeak = _cpuClock.Max;
         bool cpuLimited = cpuHot && r.CpuClockMhz > 0 && cpuPeak > 0 &&
                           r.CpuClockMhz <= cpuPeak * (1 - _t.ClockDropFraction);
@@ -116,7 +116,7 @@ public sealed class Diagnoser
             EmitEnd(found, r.Time, "cpu-thermal-limit", Severity.Info,
                 $"CPU clock is back within {(int)(_t.ClockDropFraction * 100)}% of its peak ({r.CpuClockMhz} MHz, {r.CpuTempC}\u00B0C) after {Dur(_cpuLimit.LastDuration)}.");
 
-        // ---- rule 2: GPU clock dropped while busy, with the cause taken from NVML throttle flags ----
+        // rule 2: GPU clock dropped while busy, with the cause taken from NVML throttle flags
         int gpuPeak = _gpuClock.Max;
         bool gpuDrop = gpuBusy && r.GpuClockMhz > 0 && gpuPeak > 0 &&
                        r.GpuClockMhz <= gpuPeak * (1 - _t.ClockDropFraction);
@@ -129,7 +129,7 @@ public sealed class Diagnoser
             EmitEnd(found, r.Time, "gpu-clock-drop", Severity.Info,
                 $"GPU clock is back within {(int)(_t.ClockDropFraction * 100)}% of its peak ({r.GpuClockMhz} MHz, {r.GpuTempC}\u00B0C) after {Dur(_gpuDrop.LastDuration)}.");
 
-        // ---- rule 3/4: authoritative throttle flags; messages are skipped while the clock-drop rule already explains it ----
+        // rule 3/4: authoritative throttle flags; messages are skipped while the clock-drop rule already explains it
         (s, e) = _gpuThermal.Update(thermalFlag, r.Time);
         if (s && !_gpuDrop.Active)
         {
@@ -155,7 +155,7 @@ public sealed class Diagnoser
             EmitEnd(found, r.Time, "gpu-hw-slowdown", Severity.Info, "GPU hardware slowdown flag cleared.");
         }
 
-        // ---- rule 5: fans flat-lined at their ceiling while a chip is still hot ----
+        // rule 5: fans flat-lined at their ceiling while a chip is still hot
         bool plateau = _fan20.Max > 0 && (_fan20.Max - _fan20.Min) <= 150;
         bool chipHot = cpuHot || r.GpuTempC >= _t.GpuNearLimitC;
         bool fanCeiling = _fanMax >= 3000 && fan >= 0.97 * _fanMax && plateau && chipHot;
@@ -262,7 +262,7 @@ public sealed class Diagnoser
         return sb.ToString();
     }
 
-    // ---- helpers ----
+    // helpers
 
     sealed class Window(TimeSpan span)
     {

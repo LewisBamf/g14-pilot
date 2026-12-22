@@ -23,12 +23,8 @@ public sealed record FanStatus(
     int PerfMode = -1, int PeakCpuRpm = 0, int PeakGpuRpm = 0);
 
 /// <summary>
-/// Applies the Silent / Normal / Gaming fan curves and keeps them safe:
-///  - every curve goes through <see cref="FanSafety"/> first;
-///  - "what is applied" is written to disk BEFORE the laptop is touched, so a crash can be cleaned up on the next start;
-///  - a watchdog gives the laptop its own fan curve back if it gets too hot or the fans don't answer;
-///  - the laptop's own curve is restored on quit.
-/// Pure logic over <see cref="IFanHardware"/> and a caller-supplied clock, so it is testable without the hardware.
+/// Applies the fan curves safely: every curve goes through <see cref="FanSafety"/>, what's applied is on disk before the laptop is touched,
+/// and a watchdog hands the fans back if it gets too hot or they don't answer.
 /// </summary>
 public sealed class FanManager : IDisposable
 {
@@ -38,7 +34,7 @@ public sealed class FanManager : IDisposable
     FanConfig _cfg;
 
     string _applied = "firmware";
-    string _why = "Fan control is off - the laptop uses its own curve.";
+    string _why = "Fan control is off, so the laptop uses its own curve.";
     DateTime _appliedAt = DateTime.MinValue;
     DateTime _tripUntil = DateTime.MinValue, _failUntil = DateTime.MinValue, _nextModeCheck, _nextReadback, _nextGHelper;
     string? _tripReason;
@@ -81,7 +77,7 @@ public sealed class FanManager : IDisposable
             try { orig = JsonDocument.Parse(File.ReadAllText(StatePath)).RootElement.GetProperty("origPerf").GetInt32(); } catch { }
             bool ok = orig >= 0 ? _hw.SetPerfMode(orig) : _hw.ResetToFirmware();
             if (ok) File.Delete(StatePath);
-            Say("warn", ok ? "The last run ended with a custom fan curve still applied - put the laptop's own curve back." :
+            Say("warn", ok ? "The last run ended with a custom fan curve still applied, so I put the laptop's own curve back." :
                              "The last run ended with a custom fan curve applied and I couldn't put it back yet. Will retry.");
         }
         catch { }
@@ -89,7 +85,7 @@ public sealed class FanManager : IDisposable
 
     void Say(string kind, string text) => Think?.Invoke(kind, text);
 
-    // ------------------------------------------------------------------ settings
+    // settings
 
     public void SetMode(string mode, DateTime now)
     {
@@ -174,7 +170,7 @@ public sealed class FanManager : IDisposable
         }
     }
 
-    // ------------------------------------------------------------------ the loop
+    // the loop
 
     public static bool InSilentWindow(FanConfig c, DateTime now)
     {
@@ -192,11 +188,11 @@ public sealed class FanManager : IDisposable
             case "normal": return ("normal", "You picked Normal.");
             case "gaming": return ("gaming", "You picked Gaming.");
             case "auto":
-                if (game) return ("gaming", "A game is running - maximum cooling.");
-                if (OnBattery) return ("silent", "Running on battery - keeping it quiet.");
-                if (InSilentWindow(_cfg, now)) return ("silent", $"It's between {_cfg.SilentFromHour:00}:00 and {_cfg.SilentToHour:00}:00 and no game is running - keeping it quiet.");
-                return ("normal", "No game running - everyday curve.");
-            default: return ("firmware", "Fan control is off - the laptop uses its own curve.");
+                if (game) return ("gaming", "A game is running, so maximum cooling.");
+                if (OnBattery) return ("silent", "Running on battery, so keeping it quiet.");
+                if (InSilentWindow(_cfg, now)) return ("silent", $"It's between {_cfg.SilentFromHour:00}:00 and {_cfg.SilentToHour:00}:00 and no game is running, so keeping it quiet.");
+                return ("normal", "No game running, so the everyday curve.");
+            default: return ("firmware", "Fan control is off, so the laptop uses its own curve.");
         }
     }
 
@@ -232,7 +228,7 @@ public sealed class FanManager : IDisposable
             if (_wasTripped)
             {
                 _wasTripped = false; _tripReason = null;
-                Say("info", "Watchdog hold over - trying the custom fan curve again.");
+                Say("info", "Watchdog hold over. Trying the custom fan curve again.");
             }
 
             var (want, why) = Desired(now, game);
@@ -256,7 +252,7 @@ public sealed class FanManager : IDisposable
                 _perfNow = m;
                 if (m >= 0 && _modeAtApply >= 0 && m != _modeAtApply)
                 {
-                    Say("info", "The laptop's performance mode changed, which resets the fan curve - re-applying mine.");
+                    Say("info", "The laptop's performance mode changed, which resets the fan curve. Putting mine back.");
                     Reapply(now);
                     if (_tripUntil > now) return;
                 }
@@ -269,7 +265,7 @@ public sealed class FanManager : IDisposable
                 var theirs = _hw.ReadCurve(Fan.Cpu, _hw.ReadPerfMode());
                 if (theirs is not null && !theirs.SameAs(FanSafety.Sanitise(mine).Curve))
                 {
-                    Say("warn", "Something changed the fan curve behind my back - re-applying.");
+                    Say("warn", "Something changed the fan curve behind my back. Putting mine back.");
                     Reapply(now);
                 }
             }
@@ -313,7 +309,7 @@ public sealed class FanManager : IDisposable
         if (_reapplies.Count > 3)
         {
             string r = _ghelper
-                ? "Something keeps changing the fan curve - G-Helper is running, so untick \"Apply Fan Curve\" in it (or quit it)."
+                ? "Something keeps changing the fan curve. G-Helper is running, so untick \"Apply Fan Curve\" in it (or quit it)."
                 : "Something keeps changing the fan curve, so I'm stepping back.";
             Trip(now, r);
             return;
@@ -323,7 +319,7 @@ public sealed class FanManager : IDisposable
         Apply(name, now, "Re-applied.");
     }
 
-    // ------------------------------------------------------------------ applying
+    // applying
 
     void Apply(string name, DateTime now, string why)
     {
@@ -366,7 +362,7 @@ public sealed class FanManager : IDisposable
             RestoreFirmware();
             TryDelete();
             _applied = "firmware"; _verified = false; _failUntil = now.AddMinutes(5); _appliedAt = now;
-            _why = "The laptop refused the custom curve - using its own.";
+            _why = "The laptop refused the custom curve, so it's using its own.";
             Say("warn", "The laptop didn't accept the custom fan curve, so I put its own back. Will retry in 5 min.");
             return;
         }
@@ -390,7 +386,7 @@ public sealed class FanManager : IDisposable
     void TryDelete() { try { if (File.Exists(StatePath)) File.Delete(StatePath); } catch { } }
     static string Cap(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
 
-    // ------------------------------------------------------------------ status / shutdown
+    // status / shutdown
 
     /// <summary>What the applied curve currently asks for (cpu %, gpu %), or (-1,-1) on the laptop's own curve.</summary>
     public (int Cpu, int Gpu) CommandedPct()
@@ -412,7 +408,7 @@ public sealed class FanManager : IDisposable
         {
             var warnings = new List<string>();
             if (_cfg.Mode != "off" && _ghelper)
-                warnings.Add("G-Helper is running. If its \"Apply Fan Curve\" box is ticked it will fight Sonos over the fans - untick it, or quit G-Helper.");
+                warnings.Add("G-Helper is running. If its \"Apply Fan Curve\" box is ticked it will fight Sonos over the fans. Untick it, or quit G-Helper.");
             if (_cfg.Mode != "off" && _applied != "firmware" && _perfNow is 0 or 2 && _cfg.PerfMode == "keep")
                 warnings.Add($"The laptop is in {PerfName(_perfNow)} mode, and its firmware limits how fast the fans can spin in that mode (G-Helper's Turbo lets them run faster). Tick \"Switch the laptop to Turbo while fan control is on\" below, or put it in Turbo yourself.");
             if (_cfg.Mode != "off" && _applied != "firmware" && !_verified)

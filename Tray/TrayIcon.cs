@@ -224,7 +224,7 @@ public sealed class TrayIcon : IDisposable
         _thread?.Join(1500);
     }
 
-    // ---------------------------------------------------------------- Win32
+    // Win32
 
     delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
 

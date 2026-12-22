@@ -10,7 +10,7 @@
     <AssemblyName>G14Pilot</AssemblyName>
     <InvariantGlobalization>true</InvariantGlobalization>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <Version>0.9.8</Version>
+    <Version>0.9.9</Version>
     <!-- One steady background app: a small memory footprint matters more than peak speed. -->
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <TieredPGO>false</TieredPGO>
@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Web\index.html" LogicalName="index.html" />
+    <EmbeddedResource Include="Web\app.css" LogicalName="app.css" />
+    <EmbeddedResource Include="Web\app.js" LogicalName="app.js" />
     <EmbeddedResource Include="Tray\tray.png" LogicalName="tray.png" />
     <EmbeddedResource Include="Smu\RyzenSMU.bin" LogicalName="G14Pilot.RyzenSMU.bin" />
   </ItemGroup>

@@ -4,10 +4,8 @@ using Microsoft.Win32.SafeHandles;
 namespace G14Pilot.Sensors;
 
 /// <summary>
-/// READ-ONLY access to the ASUS ATKACPI driver (the same driver G-Helper uses).
-/// Only the DSTS ("device status") call is implemented. There is deliberately no DEVS (write) method in this
-/// class: Phase 1 cannot change any setting.
-/// Call format and device IDs taken from G-Helper's AsusACPI.cs (GPL-3.0).
+/// Read-only access to the ASUS ATKACPI driver. There's deliberately no write call in this class.
+/// Call format and device IDs are from G-Helper's AsusACPI.cs (GPL-3.0).
 /// </summary>
 internal sealed class AsusAcpiReader : IDisposable
 {

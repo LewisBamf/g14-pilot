@@ -14,13 +14,13 @@ public static class Dials
         var info = s.Active;
         var dials = new List<DialDto>();
 
-        // ---- temperatures: high is bad; "normal" mark = first reading of the session ----
+        // temperatures: high is bad; "normal" mark = first reading of the session
         dials.Add(TempDial("cpuTemp", "CPU temperature", r?.CpuTempC, s.CpuTemp, recent.Select(x => x.CpuTempC), 30, 105, 88, t.CpuHotC,
             Pick(info, "cpu-thermal-limit", "fan-ceiling")));
         dials.Add(TempDial("gpuTemp", "GPU temperature", r?.GpuTempC, s.GpuTemp, recent.Select(x => x.GpuTempC), 30, 100, t.GpuNearLimitC - 6, t.GpuNearLimitC,
             Pick(info, "gpu-thermal-flag", "fan-ceiling")));
 
-        // ---- clocks: low is bad; "normal" mark = best sustained clock this session ----
+        // clocks: low is bad; "normal" mark = best sustained clock this session
         dials.Add(ClockDial("cpuClock", "CPU clock", r?.CpuClockMhz, r?.CpuUtilPct ?? -1, 40, s.CpuClock,
             recent.Where(x => x.CpuUtilPct >= 40).Select(x => x.CpuClockMhz), t, Pick(info, "cpu-thermal-limit")));
         dials.Add(ClockDial("gpuClock", "GPU clock", r?.GpuClockMhz, r?.GpuUtilPct ?? -1, 50, s.GpuClock,

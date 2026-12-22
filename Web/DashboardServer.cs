@@ -18,13 +18,16 @@ public sealed class DashboardServer : IDisposable
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
-    /// <summary>The dashboard, read from the exe once, with the version number filled in.</summary>
-    static readonly Lazy<byte[]> Page = new(() =>
+    /// <summary>The dashboard, put together once from the page, style and script built into the exe.</summary>
+    static readonly Lazy<byte[]> Page = new(() => Encoding.UTF8.GetBytes(
+        Asset("index.html").Replace("{{VERSION}}", Updater.Current.ToString()).Replace("{{CSS}}", Asset("app.css")).Replace("{{JS}}", Asset("app.js"))));
+
+    static string Asset(string name)
     {
-        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("index.html") ?? throw new InvalidOperationException("index.html missing from build");
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream(name) ?? throw new InvalidOperationException(name + " missing from build");
         using var r = new StreamReader(s, Encoding.UTF8);
-        return Encoding.UTF8.GetBytes(r.ReadToEnd().Replace("{{VERSION}}", Updater.Current.ToString()));
-    });
+        return r.ReadToEnd();
+    }
 
     readonly HttpListener _listener;
     readonly PilotService _service;
@@ -89,7 +92,7 @@ public sealed class DashboardServer : IDisposable
                 return;
             }
 
-            // ---- static page ----
+            // static page
             if (seg.Length == 0)
             {
                 Send(ctx, 200, "text/html; charset=utf-8", Page.Value);
@@ -444,7 +447,7 @@ public sealed class DashboardServer : IDisposable
         }
     }
 
-    // ---- reading requests ----
+    // reading requests
     static string Body(HttpListenerRequest req) { using var r = new StreamReader(req.InputStream, Encoding.UTF8); return r.ReadToEnd(); }
     static T? Read<T>(HttpListenerRequest req, JsonSerializerOptions o) where T : class { try { return JsonSerializer.Deserialize<T>(Body(req), o); } catch { return null; } }
     /// <summary>The "enabled" switch in a posted body, or null if it isn't there.</summary>

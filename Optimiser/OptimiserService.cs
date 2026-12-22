@@ -198,7 +198,7 @@ public sealed class OptimiserService
         }
     }
 
-    // ---------------------------------------------------------------- recovery
+    // recovery
 
     /// <summary>Called on start-up: if the last run ended while settings were changed, put them back.</summary>
     void Recover()
@@ -208,7 +208,7 @@ public sealed class OptimiserService
         _message = "G14 Pilot stopped unexpectedly last time while the optimiser had changed some settings. They've been put back.";
     }
 
-    // ---------------------------------------------------------------- begin / tick / end
+    // begin / tick / end
 
     public void Begin(string game, IEnumerable<string> gameProcessNames, bool touchGame, ProfileSet profiles, Action<ControlAction>? sink)
     {
@@ -286,7 +286,7 @@ public sealed class OptimiserService
         lock (_lock) { if (_state.Active || _state.Registry.Count > 0 || _state.Priorities.Count > 0) Restore(sink, "game closed"); }
     }
 
-    // ---------------------------------------------------------------- planning
+    // planning
 
     HashSet<string> BackgroundNames() =>
         new(BuiltIn.Concat(_cfg.ExtraBackground), StringComparer.OrdinalIgnoreCase);
@@ -346,7 +346,7 @@ public sealed class OptimiserService
         catch { return false; }
     }
 
-    // ---------------------------------------------------------------- restore
+    // restore
 
     void Restore(Action<ControlAction>? sink, string why)
     {
@@ -382,7 +382,7 @@ public sealed class OptimiserService
         try { if (r.Existed) _settings.SetDword(r.Key, r.Name, r.Old); else _settings.Delete(r.Key, r.Name); } catch { }
     }
 
-    // ---------------------------------------------------------------- one-time Game Bar tweak (with undo)
+    // one-time Game Bar tweak (with undo)
 
     public bool GameBarCaptureOff()
     {
@@ -416,7 +416,7 @@ public sealed class OptimiserService
         }
     }
 
-    // ---------------------------------------------------------------- scan + status
+    // scan + status
 
     /// <summary>Read-only: what is using CPU or memory right now that you could add to the lower-priority list.</summary>
     public List<ScanItem> Scan()

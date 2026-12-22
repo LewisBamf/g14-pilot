@@ -5,9 +5,8 @@ using G14Pilot.Control;
 namespace G14Pilot.Clocks;
 
 /// <summary>
-/// Holds the CPU's top clock at a fixed value. It only uses Windows' own power-plan setting
-/// ("Maximum processor frequency"), so no kernel driver is involved and nothing can crash the PC the way a voltage change can:
-/// the worst a cap can do is cost some speed, and it is removed when the game closes.
+/// Holds the CPU's top clock using Windows' own power-plan setting ("Maximum processor frequency").
+/// The worst a cap can do is cost some speed; it can't crash the PC the way a voltage change can.
 /// </summary>
 public interface IClockLimiter
 {
@@ -120,7 +119,7 @@ public sealed class PowerPlanClock : IClockLimiter
 
     public bool Recover() => !_state.Modified || Restore();
 
-    // ---- powercfg plumbing ----
+    // powercfg plumbing
 
     string? ActiveScheme() => ParseScheme(Run("/getactivescheme"));
 

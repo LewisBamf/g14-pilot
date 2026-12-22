@@ -89,7 +89,7 @@ public static class FanSafety
         var changes = new List<string>();
         if (input.Temps is not { Length: FanCurve.Points } || input.Speeds is not { Length: FanCurve.Points })
         {
-            changes.Add("Curve was not 8 points - replaced.");
+            changes.Add("Curve was not 8 points, so it was replaced.");
             return (Defaults.Normal.Cpu.Clone(), changes);
         }
 

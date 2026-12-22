@@ -4,8 +4,7 @@ using Microsoft.Win32.SafeHandles;
 namespace G14Pilot.Control;
 
 /// <summary>
-/// The ONLY write path in G14 Pilot. It can set exactly two firmware values (CPU SPL and sPPT) and nothing else,
-/// within an absolute 25-120 W range, using the same ATKACPI DEVS call G-Helper uses for these limits.
+/// Sets the CPU's SPL and sPPT limits, and nothing else, within an absolute 25-120 W range.
 /// Device IDs and call format are from G-Helper's AsusACPI.cs (GPL-3.0).
 /// </summary>
 internal sealed class AsusAcpiControl : IPowerHardware

@@ -11,14 +11,10 @@ using G14Pilot.Web;
 namespace G14Pilot;
 
 /// <summary>
-/// G14 Pilot (read-only): logs sensors while you game, explains performance drops, serves a local dashboard.
-///   G14Pilot                 run in the background (waits for a game) + dashboard on http://localhost:5114
-///   G14Pilot --open          same, and open the dashboard in your browser (re-opens it if already running)
-///   G14Pilot --quit          stop the running instance
-///   G14Pilot --once          print which sensors work + one reading (use the dev build: dotnet run -- --once)
-///   G14Pilot --simulate      write a fake session to the log folder and print its findings (--scenario rocketleague for the short one)
-///   G14Pilot --probe         print the firmware settings this laptop exposes (read-only)
-///   options: --data-dir PATH  --interval SECONDS  --verbose  --fake-sensors (dev: simulated live sensors)
+/// Entry point and command line.
+///   (none) run in the background    --open also show the window    --quit stop the running copy
+///   --once one reading    --probe firmware settings    --simulate a fake session    --sim-* self-tests
+///   --data-dir PATH  --interval SECONDS  --scenario NAME  --fake-sensors  --verbose
 /// </summary>
 static class Program
 {
@@ -61,7 +57,7 @@ static class Program
         var config = LoadConfig();
         var thresholds = config.Thresholds ?? new Thresholds();
 
-        // ---------- CLI diagnostics ----------
+        // CLI diagnostics
         if (simulateCli)
         {
             using var sim = new SimulatedSensors(new DateTime(2026, 12, 19, 21, 0, 0), Arg(args, "--scenario") ?? "heatsoak");
@@ -117,7 +113,7 @@ static class Program
             return 0;
         }
 
-        // ---------- launcher: reuse a running copy, or start the elevated one through its scheduled task ----------
+        // launcher: reuse a running copy, or start the elevated one through its scheduled task
         if (open && !background)
         {
             if (ServiceRunning(out var runningPort)) { OpenAppWindow(runningPort); return 0; }
@@ -133,7 +129,7 @@ static class Program
             }
         }
 
-        // ---------- background service + dashboard ----------
+        // background service + dashboard
         Mutex mutex;
         bool first;
         try { mutex = new Mutex(true, "Local\\G14Pilot.SingleInstance", out first); }

@@ -25,7 +25,7 @@ public static class FeatureSelfCheck
         return _fails == 0 ? 0 : 1;
     }
 
-    // ------------------------------------------------------------------ updater, against a pretend GitHub on this machine
+    // updater, against a pretend GitHub on this machine
 
     static async Task Update(string dir)
     {
@@ -74,7 +74,7 @@ public static class FeatureSelfCheck
         var off = await Try(); Ok("update: no internet is reported, nothing breaks", off is { State: "failed", Ran: null });
     }
 
-    // ------------------------------------------------------------------ crash watch
+    // crash watch
 
     static void Crash(string dir)
     {
@@ -103,7 +103,7 @@ public static class FeatureSelfCheck
         Ok("crash: dismissed stays dismissed", new CrashWatch(dir).Latest is { Dismissed: true });
     }
 
-    // ------------------------------------------------------------------ GPU cap
+    // GPU cap
 
     static void GpuCap(string dir)
     {
@@ -131,7 +131,7 @@ public static class FeatureSelfCheck
         m.End(180); Ok("gpu: and that game isn't capped again", m.Status().Games[0] is { CapMhz: 0, Settled: true }, m.Status().Games[0].ToString());
     }
 
-    // ------------------------------------------------------------------ report card
+    // report card
 
     static void Report()
     {
@@ -150,7 +150,7 @@ public static class FeatureSelfCheck
         Ok("report: worse is called worse", ReportCard.Build(S(6, 150, 90), h).Verdict == "worse");
     }
 
-    // ------------------------------------------------------------------ battery
+    // battery
 
     static void Battery(string dir)
     {
@@ -162,7 +162,7 @@ public static class FeatureSelfCheck
         c.End("CS2", now);
     }
 
-    // ------------------------------------------------------------------ cost
+    // cost
 
     static void Cheap()
     {

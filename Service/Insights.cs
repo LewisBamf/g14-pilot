@@ -63,12 +63,8 @@ public sealed class SessionRecord
 public sealed class InsightHistory { public List<SessionRecord> Sessions { get; set; } = new(); }
 
 /// <summary>
-/// Spots things worth telling you about, in plain words:
-///  - heat soak: hot with the fans flat out AND the CPU clock visibly being held back (sliding down, or dropping again and again) -> suggests a rest.
-///    Hot alone is not enough: a CPU that sits at 96 C but keeps its clock is just running at its ceiling;
-///  - fan health: a fan spins noticeably slower for the same command than it used to;
-///  - cooling trend: the CPU runs hotter than it used to at the same load with the fans flat out (dust / dried paste).
-/// The laptop has no airflow sensor, so dust is inferred from these trends, never measured directly.
+/// Spots heat soak, a slowing fan and worsening cooling. Heat soak needs falling clocks as well as heat:
+/// a CPU at 96 C that keeps its clock is just at its ceiling. There's no airflow sensor, so dust is inferred, never measured.
 /// </summary>
 public sealed class InsightEngine
 {
@@ -121,7 +117,7 @@ public sealed class InsightEngine
             _last = now;
             if (r.CpuFanRpm > _maxRpmSeen) _maxRpmSeen = r.CpuFanRpm;
 
-            // ---- heat soak: hot + fans maxed + the clock is being held back ----
+            // heat soak: hot + fans maxed + the clock is being held back
             _clock.Add(r);
             int cpu = r.CpuTempC, gpu = r.GpuTempC;
             bool hotTemp = cpu >= hotCpuC || gpu >= hotCpuC - 8;
@@ -144,7 +140,7 @@ public sealed class InsightEngine
                     if (_level > 0)
                     {
                         _level = 0;
-                        _think?.Invoke("info", hotTemp ? "Heat soak cleared - the clocks are holding up again." : "Heat soak cleared - temperatures came back down.");
+                        _think?.Invoke("info", hotTemp ? "Heat soak cleared. The clocks are holding up again." : "Heat soak cleared. Temperatures came back down.");
                     }
                 }
                 // hot for a long time but the clock is fine: say so once, so a high number alone doesn't worry anyone
@@ -166,7 +162,7 @@ public sealed class InsightEngine
                 }
             }
 
-            // ---- keep a sample every 5 s for the end-of-session summary ----
+            // keep a sample every 5 s for the end-of-session summary
             if (++_n % 5 == 0 && _samples.Count < 4000)
                 _samples.Add((cpu, r.CpuClockMhz, r.CpuUtilPct, r.CpuFanRpm, cpuPct, r.GpuFanRpm, gpuPct, gpu));
         }
@@ -279,7 +275,7 @@ public sealed class InsightEngine
         return a.Count % 2 == 1 ? a[a.Count / 2] : (a[a.Count / 2 - 1] + a[a.Count / 2]) / 2;
     }
 
-    // ------------------------------------------------------------------ long-term rules
+    // long-term rules
 
     public static List<Insight> Evaluate(IReadOnlyList<SessionRecord> all)
     {
@@ -314,7 +310,7 @@ public sealed class InsightEngine
                     res.Add(new Insight("cooling-trend", "cooling", "warn", "CPU is running hotter than it used to",
                         $"At the same load and with the fans flat out, the CPU now sits around {recent:0}\u00B0C versus {baseline:0}\u00B0C in earlier sessions. " +
                         "That pattern usually means dust in the heatsink fins or dried-out thermal paste. Blow the vents out with compressed air first; " +
-                        "if that doesn't bring it back, a repaste is worth considering. (Inferred from temperatures - the laptop can't measure airflow directly.)"));
+                        "if that doesn't bring it back, a repaste is worth considering. (Inferred from temperatures: the laptop can't measure airflow directly.)"));
             }
         }
         return res;

@@ -89,11 +89,11 @@ namespace PawnIO
 
     // Current power limits read from the PM table, in watts.
     public sealed record PowerLimits(
-        float Stapm,       // offset 0x00 — stable across all table versions
-        float Fast,        // offset 0x08 — stable across all table versions
-        float Slow,        // offset 0x10 — stable across all table versions
+        float Stapm,       // offset 0x00: stable across all table versions
+        float Fast,        // offset 0x08: stable across all table versions
+        float Slow,        // offset 0x10: stable across all table versions
         float TctlTemp,    // offset varies by table version (see GetTctlIndex)
-        float? ApuSlow = null  // offset 0x18 — apu_slow_limit; present on 0x37xxxx+ APU tables,
+        float? ApuSlow = null  // offset 0x18: apu_slow_limit; present on 0x37xxxx+ APU tables,
                                // absent on Raven (0x1Exxxx) and Raphael (0x54xxxx)
     );
 
@@ -163,13 +163,13 @@ namespace PawnIO
             uint v = EncodeCurve(value);
             return Family switch
             {
-                // RyzenAdj: _do_adjust(0x55) — MP1 only
+                // RyzenAdj: _do_adjust(0x55): MP1 only
                 CpuFamily.Renoir                         => SendMp1(0x55, v),
-                // RyzenAdj: _do_adjust(0x4C) — MP1 only
+                // RyzenAdj: _do_adjust(0x4C): MP1 only
                 CpuFamily.Mobile or CpuFamily.StrixPoint => SendMp1(0x4C, v),
                 // StrixHalo (Ryzen AI MAX): MP1 0x4C preferred; PSMU 0x5D as fallback
                 CpuFamily.StrixHalo                      => SendMp1(0x4C, v) is var s && s == SmuStatus.OK ? s : SendPsmu(0x5D, v),
-                // RyzenAdj: _do_adjust_psmu(0x07) — PSMU only
+                // RyzenAdj: _do_adjust_psmu(0x07): PSMU only
                 CpuFamily.Raphael                        => SendPsmu(0x07, v),
                 _                                        => SmuStatus.Failed,
             };
@@ -195,9 +195,9 @@ namespace PawnIO
             uint v = EncodeCurve(value);
             return Family switch
             {
-                // RyzenAdj: _do_adjust(0x64) — MP1 only
+                // RyzenAdj: _do_adjust(0x64): MP1 only
                 CpuFamily.Renoir                                 => SendMp1(0x64, v),
-                // UXTU Socket_FT6_FP7_FP8: set-cogfx false 0xB7 — PSMU
+                // UXTU Socket_FT6_FP7_FP8: set-cogfx false 0xB7: PSMU
                 // Covers Mobile (Phoenix, HawkPoint, Rembrandt…) and StrixHalo (Ryzen AI MAX)
                 CpuFamily.Mobile or CpuFamily.StrixHalo          => SendPsmu(0xB7, v),
                 // StrixPoint/KrackanPoint: no set-cogfx in UXTU or RyzenAdj
@@ -210,14 +210,14 @@ namespace PawnIO
             uint v = (uint)celsius;
             return Family switch
             {
-                // RyzenAdj: _do_adjust(0x1F) — MP1 only
+                // RyzenAdj: _do_adjust(0x1F): MP1 only
                 CpuFamily.Raven                          => SendMp1(0x1F, v),
-                // RyzenAdj: _do_adjust(0x19) — MP1 only
+                // RyzenAdj: _do_adjust(0x19): MP1 only
                 CpuFamily.Renoir or CpuFamily.Mobile
                 or CpuFamily.StrixPoint or CpuFamily.StrixHalo => SendMp1(0x19, v),
-                // RyzenAdj: _do_adjust(0x3E) — MP1 only
+                // RyzenAdj: _do_adjust(0x3E): MP1 only
                 CpuFamily.Matisse                        => SendMp1(0x3E, v),
-                // RyzenAdj: _do_adjust(0x3F) — MP1 only
+                // RyzenAdj: _do_adjust(0x3F): MP1 only
                 CpuFamily.Raphael                        => SendMp1(0x3F, v),
                 _                                        => SmuStatus.Failed,
             };
@@ -307,7 +307,7 @@ namespace PawnIO
                 0x37 or 0x3F or 0x40 or 0x45 or 0x4C or 0x5D or 0x65 => 16,
 
                 // DragonRange / Raphael      (0x54xxxx)
-                // FireRange / GraniteRidge   (0x62xxxx) — same AM5 layout
+                // FireRange / GraniteRidge   (0x62xxxx): same AM5 layout
                 // Not in RyzenAdj; empirically confirmed at float index 10.
                 0x54 or 0x62 => 10,
 

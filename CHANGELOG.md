@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.9.9
+
+- **New look.** A sidebar app with flat cards, half dials and big numbers, in plum or warm cream. The design rules are written down in `DESIGN.md`.
+- **Home** shows how the last game went when nothing is running, and still fits one screen without scrolling. Small windows no longer shrink the text.
+- **Game profiles** show one game at a time with plain labels, instead of one very wide table.
+- **Settings page** for light and dark, battery mode, updates, the Vanguard check, diagnostics and quitting.
+- **Accessibility** section with high contrast and keyboard help, both off by default. Text contrast is checked in every theme.
+- Questions appear inside the app instead of as browser pop-ups.
+- Clearer wording throughout, and tidier code comments.
+
 ## v0.9.8
 
 - **Updates itself.** Looks on GitHub twice a day and shows an "Update" button. The download has to match GitHub's checksum or it's deleted, and nothing installs while a game is running. Installing without asking is a switch on the Sonos page, off by default.

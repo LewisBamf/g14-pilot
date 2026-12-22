@@ -9,11 +9,8 @@ namespace G14Pilot.Service;
 public sealed record UpdateStatus(string Current, string? Latest, string State, string Message, int Percent, bool AutoInstall, string Notes);
 
 /// <summary>
-/// Looks for a newer release on GitHub, downloads its installer, checks it, and runs it.
-///  - Nothing is installed while a game is running.
-///  - The file must come from this project's own releases page and match the SHA-256 GitHub lists for it, or it is deleted.
-///  - When G14 Pilot runs as administrator the download goes into its own folder in Program Files, which ordinary programs can't write to,
-///    so the file can't be swapped between the check and the launch.
+/// Updates from this project's GitHub releases, never during a game. The file must match the SHA-256 GitHub lists or it's deleted.
+/// When running as administrator it downloads into Program Files, so it can't be swapped between the check and the launch.
 /// </summary>
 public sealed class Updater : IDisposable
 {

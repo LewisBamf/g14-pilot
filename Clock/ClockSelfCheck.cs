@@ -21,7 +21,7 @@ public static class ClockSelfCheck
         return _fail == 0 ? 0 : 1;
     }
 
-    // ---- a tiny CPU: boosts to 3800 MHz, throttles to 1800 at 95 C until it is back to 90 C. Heat follows the clock. ----
+    // a tiny CPU: boosts to 3800 MHz, throttles to 1800 at 95 C until it is back to 90 C. Heat follows the clock.
     sealed class Cpu
     {
         public double T = 60;

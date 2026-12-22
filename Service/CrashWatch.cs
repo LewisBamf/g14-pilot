@@ -26,8 +26,8 @@ public sealed class CrashReport
 }
 
 /// <summary>
-/// Notices when the PC went down while a game was being watched. A note is on disk for as long as a session runs, so if G14 Pilot starts up,
-/// finds that note, and the PC has restarted since, something went wrong. Windows' event log then says whether it was a hard crash or an ordinary restart.
+/// Notices when the PC went down mid-game: a note stays on disk while a session runs, so finding it after a restart means trouble.
+/// Windows' event log then says whether it was a hard crash or an ordinary restart.
 /// </summary>
 public sealed class CrashWatch
 {
@@ -76,7 +76,7 @@ public sealed class CrashWatch
     public void Dismiss() { if (Latest is null) return; Latest.Dismissed = true; Save(); }
     void Save() { try { Disk.WriteAtomic(_reportPath, JsonSerializer.Serialize(Latest, ControlConfig.Json)); } catch { } }
 
-    // ------------------------------------------------------------------ Windows event log (read-only)
+    // Windows event log (read-only)
 
     public static (ShutdownKind, string) ReadWindowsLog(DateTime since)
     {

@@ -44,10 +44,8 @@ public sealed record ClockStatus(
 public sealed record ClockGameDto(string Game, int CapMhz, int Sessions, int LastMedian, int LastSwing, int LastTempP90, bool CoolingLimited, string Note);
 
 /// <summary>
-/// Sonos clock management. A CPU that boosts to 3800 MHz, overheats, falls to 1800 and climbs again gives a juddery game.
-/// Sonos watches each session; when it sees that pattern while the CPU is hot, it remembers a steady clock that the cooling can hold
-/// and caps the CPU there when that game starts (once, at load, never during the game). It then nudges the cap up or down a little each
-/// session until the clock stops swinging at the highest speed it can hold. Nothing here uses a driver.
+/// Finds a clock each game can hold. If the CPU keeps boosting, overheating and falling, it's capped once when that game starts,
+/// and the cap is nudged between sessions until the clock is steady at the highest speed the cooling allows. No driver involved.
 /// </summary>
 public sealed class ClockManager : IDisposable
 {
@@ -97,7 +95,7 @@ public sealed class ClockManager : IDisposable
 
     static string Pretty(string s) => s.Replace('_', ' ');
 
-    // ------------------------------------------------------------------ session lifecycle
+    // session lifecycle
 
     /// <param name="allowed">False when the game's profile says hands off.</param>
     /// <param name="guardReason">Anti-cheat guard (Valorant): no cap while it runs.</param>
@@ -211,7 +209,7 @@ public sealed class ClockManager : IDisposable
     public void Release() { lock (_lock) { try { _hw.Restore(); } catch { } _applied = 0; _battery = false; } }
     public void Dispose() => Release();
 
-    // ------------------------------------------------------------------ learning
+    // learning
 
     static int Down100(int v) => v / 100 * 100;
 
@@ -265,7 +263,7 @@ public sealed class ClockManager : IDisposable
                 return $"Still swinging at {cappedAt} MHz, so next time {next} MHz.";
             }
             g.CoolingLimited = true;
-            thought = $"{name}: even at the lowest cap ({FloorMhz} MHz) the CPU still swings while hot ({s.TempP90}\u00B0C). That points at cooling \u2014 dust in the heatsink or dried-out thermal paste \u2014 not at settings.";
+            thought = $"{name}: even at the lowest cap ({FloorMhz} MHz) the CPU still swings while hot ({s.TempP90}\u00B0C). That points at cooling (dust in the heatsink or dried-out thermal paste), not at settings.";
             return $"Still swinging at the lowest cap ({FloorMhz} MHz): the cooling can't keep up (dust or thermal paste).";
         }
 
@@ -284,7 +282,7 @@ public sealed class ClockManager : IDisposable
         return $"Steady at {cappedAt} MHz ({s.TempP90}\u00B0C), so it stays there.";
     }
 
-    // ------------------------------------------------------------------ status / settings
+    // status / settings
 
     public ClockStatus Status()
     {
