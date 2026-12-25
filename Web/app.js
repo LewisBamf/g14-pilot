@@ -425,7 +425,7 @@ function reportHtml(r) {
   return `<div class="rh"><i class="led ${led}"></i>${esc(r.headline)}<span class="when">${esc(nice(r.game))}, ${Math.round(r.minutes)} min</span></div>
     <div class="rd">${esc(r.detail)}</div>
     ${r.rows.map(x => `<div class="rrow"><span>${x.label}</span><b>${esc(x.value)}</b><span class="${x.trend}">${esc(x.change)}</span></div>`).join('')}
-    <div class="did">${r.did.length ? 'Sonos: ' + r.did.map(esc).join(', ') + '.' : 'Sonos changed nothing this time.'}${r.sonosEffect ? '<br>' + esc(r.sonosEffect) : ''}</div>`;
+    <div class="did">${r.did.length ? 'Sonos: ' + r.did.map(esc).join(', ') + '.' : 'Sonos changed nothing this time.'}${r.sonosEffect ? '<br>' + esc(r.sonosEffect) : ''}${r.background ? '<br>' + esc(r.background) : ''}</div>`;
 }
 
 /** Starts the update, then waits for the new version to answer and reloads the page into it. */
@@ -712,7 +712,7 @@ async function sessionsView(token) {
     $('#demo').onclick = async () => { const r = await api('/api/demo', { method: 'POST' }); location.hash = '#/session/' + r.id; };
     return;
   }
-  app.innerHTML = `${reports.length ? `<div class="reports">${reports.map(r => `<div class="panel report">${reportHtml(r)}</div>`).join('')}</div>` : ''}<div class="section-title">All sessions</div><div class="panel" style="padding:8px 10px;overflow-x:auto"><table>
+  app.innerHTML = `<div class="panel" id="prove"></div>${reports.length ? `<div class="reports">${reports.map(r => `<div class="panel report">${reportHtml(r)}</div>`).join('')}</div>` : ''}<div class="section-title">All sessions</div><div class="panel" style="padding:8px 10px;overflow-x:auto"><table>
     <thead><tr><th>When</th><th>Game</th><th>Length</th><th>CPU max</th><th>GPU max</th><th>Issues</th><th>Note</th></tr></thead>
     <tbody>${d.sessions.map(s => `<tr class="row" data-id="${s.id}">
       <td>${when(s.start)}</td>
@@ -722,6 +722,7 @@ async function sessionsView(token) {
       <td class="${tempClass(s.gpuMaxC, 82, 86)}">${s.gpuMaxC > 0 ? s.gpuMaxC + '°C' : '–'}</td>
       <td>${s.findings ? `<span class="badge warn">${s.findings}</span>` : '<span class="badge">0</span>'}</td>
       <td class="muted">${s.note ? esc(s.note) : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  provePanel($('#prove'), token).catch(() => $('#prove').remove());
   app.querySelectorAll('tr.row').forEach(r => {
     const open = () => { location.hash = '#/session/' + r.dataset.id; };
     r.onclick = open;
@@ -1133,6 +1134,259 @@ async function fansView(token) {
   $('#insclear').onclick = async () => { if (await ask({ title: 'Forget the fan history?', body: 'The checks for dust and a slowing fan start again from scratch.', ok: 'Forget' })) { await post('/api/insights/clear'); fansView(token); } };
 }
 
+// my laptop
+const LIDMODES = [['off', 'Off'], ['clock', 'Clock'], ['temps', 'Temps'], ['text', 'Text'], ['picture', 'Picture'], ['builtin', 'Animation']];
+const segHtml = (id, items, cur, label) => `<div class="seg wrap" id="${id}" role="group" aria-label="${esc(label)}">${items.map(([v, t]) => `<button data-v="${esc(v)}" class="${String(v) === String(cur) ? 'on' : ''}" aria-pressed="${String(v) === String(cur)}">${esc(t)}</button>`).join('')}</div>`;
+const segSet = (el, cur) => el.querySelectorAll('button').forEach(b => { const on = b.dataset.v === String(cur); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+
+/** Draws the lid's real dots and plays the frames the laptop would show. */
+function lidPreview(canvas, shape) {
+  let frames = [], i = 0, player = null;
+  const px = 2.91, w = shape.columns * px + px / 2, h = shape.rows + 1;
+  function draw() {
+    const dpr = window.devicePixelRatio || 1, cw = canvas.clientWidth, s = cw / w;
+    if (!cw) return;
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(h * s * dpr);
+    const c = canvas.getContext('2d'); c.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+    const f = frames[i % (frames.length || 1)];
+    shape.lights.forEach(([x, y], n) => {
+      const v = f ? f[n] : 0;
+      c.fillStyle = v > 20 ? `rgba(255,255,255,${(.35 + .65 * v / 255).toFixed(2)})` : 'rgba(255,255,255,.13)';
+      c.beginPath(); c.ellipse((x + (y % 2) / 2 + .5) * px, y + .8, .82, .42, 0, 0, 7); c.fill();
+    });
+  }
+  new ResizeObserver(draw).observe(canvas);
+  return {
+    set(list, delay) {
+      clearInterval(player); frames = list.map(b => Uint8Array.from(atob(b), c => c.charCodeAt(0))); if (list.length < 2) i = 0; draw();
+      if (frames.length > 1) player = setInterval(() => { if (!canvas.isConnected) return clearInterval(player); if (!document.hidden) { i = (i + 1) % frames.length; draw(); } }, Math.max(50, delay));
+    },
+  };
+}
+const toB64 = u => btoa(Array.from(u, b => String.fromCharCode(b)).join(''));
+
+/** Picture or gif in, up to 150 frames of lid dots out. */
+async function lidFrames(file, shape, zoom) {
+  const W = shape.columns * 2, H = shape.rows, c = new OffscreenCanvas(W, H), g = c.getContext('2d', { willReadFrequently: true });
+  const one = img => {
+    const iw = img.displayWidth || img.width, ih = img.displayHeight || img.height, real = 96, k = Math.max(real / iw, H / ih) * zoom, sx = W / real;
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.imageSmoothingQuality = 'high';
+    g.drawImage(img, (real / 2 - iw * k / 2) * sx, H / 2 - ih * k / 2, iw * k * sx, ih * k);
+    const d = g.getImageData(0, 0, W, H).data;
+    return toB64(shape.lights.map(([x, y]) => { const p = 4 * (y * W + 2 * x + y % 2), v = Math.round(.3 * d[p] + .59 * d[p + 1] + .11 * d[p + 2]); return v > 20 ? v : 0; }));
+  };
+  if (/gif|webp/.test(file.type) && window.ImageDecoder) {
+    const dec = new ImageDecoder({ data: await file.arrayBuffer(), type: file.type });
+    await dec.tracks.ready;
+    const total = dec.tracks.selectedTrack.frameCount;
+    if (total > 1) {
+      const step = Math.ceil(total / 150), frames = []; let time = 0;
+      for (let n = 0; n < total; n++) { const { image } = await dec.decode({ frameIndex: n }); time += (image.duration || 1e5) / 1000; if (n % step === 0) frames.push(one(image)); image.close(); }
+      return { frames, delayMs: Math.round(time / frames.length) };
+    }
+  }
+  const bmp = await createImageBitmap(file);
+  return { frames: [one(bmp)], delayMs: 100 };
+}
+
+async function laptopView(token) {
+  setTitle('My laptop', 'Screens, lid, battery, graphics and drivers.');
+  app.innerHTML = '<div class="empty">Looking at your laptop…</div>';
+  let L = await api('/api/laptop?fresh=1');
+  if (token !== view) return;
+  app.innerHTML = `<div id="l-note"></div><p class="notice hide" id="l-said" role="status"></p><div class="bento">
+    <div class="col"><section class="panel" id="l-screens"><h2>Screens</h2><div id="l-list"></div>
+      <div class="sw" style="margin-top:auto"><span id="l-auto-t">60 Hz on battery, full speed plugged in<small class="muted">Laptop screen only</small></span><button class="tog" role="switch" id="l-auto" aria-labelledby="l-auto-t"></button></div></section>
+    <div class="duo"><section class="panel"><h2>Battery</h2><div class="dial" id="l-bat"></div><p class="muted small" style="margin:12px 0 6px">Stop charging at</p>
+      <div id="l-limit"></div><div class="row-actions" style="margin-top:10px"><button id="l-full"></button></div><p class="muted small" id="l-health" style="margin-top:auto"></p></section>
+    <div class="col"><section class="panel"><h2>NVIDIA graphics</h2><div class="big" id="l-gpu"></div><p class="muted" id="l-gputext"></p><div class="row-actions" style="margin-top:auto;padding-top:14px"><button id="l-gpubtn"></button></div></section>
+    <section class="panel"><h2>Keyboard and sound</h2><p class="muted small" style="margin-bottom:6px">Keyboard light</p><div id="l-keys"></div>
+      <div style="margin-top:auto;padding-top:14px"><div class="sw" id="l-od-row"><span id="l-od-t">Faster screen response<small class="muted">Less blur, may leave faint trails</small></span><button class="tog" role="switch" id="l-od" aria-labelledby="l-od-t"></button></div>
+      <div class="sw" id="l-bs-row"><span id="l-bs-t">Startup sound</span><button class="tog" role="switch" id="l-bs" aria-labelledby="l-bs-t"></button></div></div></section></div></div>
+    <section class="panel" id="l-drivers"><h2>Drivers and BIOS</h2><div id="drv"></div></section></div>
+    <div class="col"><section class="panel" id="l-lid"><h2>Lid display</h2><div id="lidbody"></div></section>
+    <section class="panel"><h2>Check-up</h2><p class="lead">Settings that can hold games back. It only looks, and never changes them.</p><div id="chk"><p class="muted">Looking…</p></div></section></div></div>`;
+
+  const said = m => { $('#l-said').textContent = m || ''; $('#l-said').classList.toggle('hide', !m); if (m) scrollTo(0, 0); };
+  /** Posts a change; shows the reason if the laptop said no, then repaints from what's really set. */
+  const act = async (what, body) => {
+    said('');
+    let r; try { r = await send('/api/laptop/' + what, body); } catch (e) { r = { ok: false, message: e.message }; }
+    if (!r.ok) said(r.message || 'That didn’t work.');
+    await refresh();
+    return r.ok;
+  };
+  const tog = (id, on, off) => { const b = $(id); b.classList.toggle('on', !!on); b.setAttribute('aria-checked', String(!!on)); b.disabled = !!off; };
+
+  // screens
+  let shown = '';
+  function screens() {
+    const sig = JSON.stringify(L.displays) + L.inGame;
+    if (sig === shown || app.querySelector('#l-list input:active')) return;
+    shown = sig;
+    $('#l-list').innerHTML = L.displays.map((d, n) => `<div class="screen" data-n="${n}"><div class="head"><b>${esc(d.name)}</b><span class="muted small">${d.width} × ${d.height}${d.main ? ', main screen' : ''}</span></div>
+      ${d.rates.length > 6 ? `<select class="rate" aria-label="Refresh rate of ${esc(d.name)}">${d.rates.map(r => `<option ${r === d.hz ? 'selected' : ''} value="${r}">${r} Hz</option>`).join('')}</select>` : segHtml('rate' + n, d.rates.map(r => [r, r + ' Hz']), d.hz, 'Refresh rate of ' + d.name)}
+      ${d.brightness == null ? `<p class="muted small" style="margin-top:8px">${d.builtIn ? 'Brightness isn’t available.' : 'Brightness: this screen doesn’t answer. Look for DDC/CI in its own menu.'}</p>` : `<label class="slide"><span>Brightness</span><input type="range" min="0" max="100" value="${d.brightness}"><output>${d.brightness}%</output></label>`}</div>`).join('')
+      || '<p class="muted">No screens could be read.</p>';
+    $('#l-list').querySelectorAll('.screen').forEach(el => {
+      const d = L.displays[+el.dataset.n], range = $('input[type=range]', el);
+      const pick = hz => { if (hz !== d.hz) changeRate(d, hz); };
+      if ($('.seg', el)) $('.seg', el).onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.v); };
+      if ($('select', el)) $('select', el).onchange = e => pick(+e.target.value);
+      if (range) { range.oninput = () => { $('output', el).textContent = range.value + '%'; }; range.onchange = () => act('brightness', { id: d.id, percent: +range.value }); }
+    });
+  }
+  async function changeRate(d, hz) {
+    shown = '';
+    if (!await act('rate', { id: d.id, hz })) return;
+    // It undoes itself on the laptop's side too, so a black screen always comes back.
+    let left = (L.pending && L.pending.left) || 15;
+    const text = () => `${d.name} goes back to ${d.hz} Hz in ${left} seconds unless you keep it.`;
+    const answer = ask({ title: `Keep ${hz} Hz?`, body: text(), ok: 'Keep it', cancel: 'Undo' });
+    const count = setInterval(() => { left--; $('#ask-b').textContent = text(); if (left <= 0) $('#ask').close('no'); }, 1000);
+    const keep = await answer; clearInterval(count); shown = '';
+    await act(keep ? 'keep' : 'undo');
+    checkup().catch(() => {});
+  }
+  $('#l-auto').onclick = () => act('autorate', { on: !L.autoRate });
+
+  // lid
+  let lid = null, shape = null, pic = null, seen = 0;
+  async function lidBuild() {
+    if (!L.lid) { $('#lidbody').innerHTML = '<p class="muted">This works on the Zephyrus G14 (2020 to 2023) with the dot display on the lid. This laptop isn’t one of those.</p>'; return; }
+    shape = await api('/api/laptop/lid'); lid = { ...L.lid.config };
+    if (token !== view) return;
+    $('#lidbody').innerHTML = `<div class="lidbox"><canvas id="lidc" role="img" aria-label="Preview of the lid"></canvas><p id="lidtext"></p></div>
+      ${segHtml('lidmode', LIDMODES, lid.mode, 'What the lid shows')}<div id="lidmore"></div>
+      <div class="row-actions" style="margin-top:12px"><span class="muted small">Brightness</span>${segHtml('lidlevel', [[1, 'Low'], [2, 'Medium'], [3, 'High']], lid.brightness, 'Lid brightness')}</div>
+      <label class="switch-row" style="margin:0"><input type="checkbox" id="lidbat" ${lid.offOnBattery ? 'checked' : ''}> Off on battery</label>`;
+    const player = lidPreview($('#lidc'), shape);
+    const preview = async () => {
+      const n = ++seen, note = !lid.mode ? 'Nothing picked yet, so the lid is left as it is.' : lid.mode === 'builtin' ? 'The lid plays its own animation, so there’s no preview.' : lid.mode === 'picture' && !L.lid.hasPicture ? 'Choose a picture or gif.' : '';
+      const p = note || lid.mode === 'off' ? { frames: [], delay: 0, fits: true } : await send('/api/laptop/preview', lid);
+      if (n !== seen || token !== view) return;
+      player.set(p.frames, p.delay); $('#lidtext').textContent = note;
+      const w = $('#lidlong'); if (w) w.classList.toggle('hide', p.fits);
+    };
+    lidBuild.preview = preview;
+    const save = async () => { await preview(); await act('lid', lid); };
+    function more() {
+      const m = lid.mode, box = $('#lidmore');
+      box.innerHTML = m === 'text' ? `<div class="lidform"><label for="lt1">Text</label><input id="lt1" maxlength="40" value="${esc(lid.text)}"><label for="lt2">Second line (optional)</label><input id="lt2" maxlength="40" value="${esc(lid.text2)}">
+          <label class="switch-row" style="margin:4px 0 0"><input type="checkbox" id="lts" ${lid.scroll ? 'checked' : ''}> Scroll</label><p class="warntext small hide" id="lidlong">Too long to fit. Turn on Scroll to see all of it.</p><button class="primary" id="ltgo">Show it</button></div>`
+        : m === 'picture' ? `<div class="lidform"><button id="lpick">${L.lid.hasPicture ? 'Choose another picture or gif' : 'Choose a picture or gif'}</button><input type="file" id="lfile" accept="image/*" hidden aria-label="Picture for the lid">
+          <label class="slide ${pic ? '' : 'hide'}"><span>Size</span><input type="range" id="lzoom" min="40" max="250" value="100"><output>100%</output></label><p class="muted small">Bold shapes on a dark background work best.</p></div>`
+        : m === 'builtin' ? `<div class="lidform">${segHtml('lanim', [[0, 'Binary scroll'], [1, 'ROG glitch']], lid.animation, 'Animation')}</div>` : '';
+      if (m === 'text') {
+        const read = () => { lid.text = $('#lt1').value; lid.text2 = $('#lt2').value; lid.scroll = $('#lts').checked; };
+        for (const id of ['#lt1', '#lt2']) { $(id).oninput = () => { read(); preview(); }; $(id).onkeydown = e => { if (e.key === 'Enter') { read(); save(); } }; }
+        $('#lts').onchange = () => { read(); save(); }; $('#ltgo').onclick = () => { read(); save(); };
+      }
+      if (m === 'picture') {
+        const load = async () => {
+          try {
+            const p = await lidFrames(pic, shape, +$('#lzoom').value / 100);
+            if (await act('picture', p)) await save();
+          } catch { said('That picture couldn’t be opened. Try a PNG, JPG or GIF.'); }
+        };
+        $('#lpick').onclick = () => $('#lfile').click();
+        $('#lfile').onchange = e => { pic = e.target.files[0]; if (pic) { $('#lzoom').closest('label').classList.remove('hide'); load(); } };
+        $('#lzoom').oninput = e => { e.target.nextElementSibling.textContent = e.target.value + '%'; }; $('#lzoom').onchange = load;
+      }
+      if (m === 'builtin') $('#lanim').onclick = e => { const b = e.target.closest('button'); if (b) { lid.animation = +b.dataset.v; segSet($('#lanim'), lid.animation); save(); } };
+    }
+    $('#lidmode').onclick = e => { const b = e.target.closest('button'); if (!b) return; lid.mode = b.dataset.v; segSet($('#lidmode'), lid.mode); more(); save(); };
+    $('#lidlevel').onclick = e => { const b = e.target.closest('button'); if (!b) return; lid.brightness = +b.dataset.v; segSet($('#lidlevel'), lid.brightness); if (lid.mode) save(); };
+    $('#lidbat').onchange = e => { lid.offOnBattery = e.target.checked; if (lid.mode) save(); };
+    more(); preview();
+  }
+
+  // battery, graphics, switches
+  $('#l-limit').innerHTML = segHtml('lim', [[60, '60%'], [80, '80%'], [100, '100%']], L.battery.limit, 'Charge limit');
+  $('#lim').onclick = e => { const b = e.target.closest('button'); if (b) act('charge', { percent: +b.dataset.v }); };
+  $('#l-full').onclick = () => act('full', { on: !L.battery.fullOnce });
+  $('#l-keys').innerHTML = segHtml('keys', [[0, 'Off'], [1, 'Low'], [2, 'Medium'], [3, 'High']], L.keyboard, 'Keyboard light');
+  $('#keys').onclick = e => { const b = e.target.closest('button'); if (b) act('keyboard', { level: +b.dataset.v }); };
+  $('#l-od').onclick = () => act('toggle', { what: 'overdrive', on: L.overdrive !== 1 });
+  $('#l-bs').onclick = () => act('toggle', { what: 'bootsound', on: L.bootSound !== 1 });
+  $('#l-gpubtn').onclick = async () => {
+    const off = L.gpu.state === 'on';
+    if (off && !await ask({ title: 'Switch NVIDIA graphics off?', body: 'The battery lasts longer and the laptop runs cooler, but games will be slow until you switch it back on.\n\nClose games and anything using the graphics chip first. The screen may flicker for a few seconds.', ok: 'Switch it off' })) return;
+    L.gpu.busy = off ? 'Switching off…' : 'Switching on…'; paint();
+    await act('gpu', { on: !off });
+  };
+
+  function paint() {
+    const b = L.battery, lim = b.limit > 0 && !b.fullOnce ? b.limit : 100;
+    $('#l-note').innerHTML = !L.available ? '<div class="notice">The ASUS driver wasn’t found, so battery, graphics and startup settings can’t be changed.</div>'
+      : L.inGame ? '<div class="notice">A game is running. Refresh rate and graphics changes wait until it’s closed.</div>'
+      : L.ghelper ? '<div class="notice">G-Helper is running too. It can undo what you set here, so use one or the other.</div>' : '';
+    screens(); tog('#l-auto', L.autoRate);
+    setDial($('#l-bat'), { label: b.unplugged ? 'On battery' : 'Plugged in', unit: '%', value: b.percent >= 0 ? b.percent : null, min: 0, max: 100, zone: 'good' }, { state: b.fullOnce ? 'Charging to 100% this once' : b.limit > 0 ? `Stops at ${lim}%` : 'No limit set here' });
+    segSet($('#lim'), b.limit); $('#lim').querySelectorAll('button').forEach(x => x.disabled = !L.available);
+    $('#l-full').classList.toggle('hide', !(b.limit > 0 && b.limit < 100)); $('#l-full').textContent = b.fullOnce ? `Go back to ${b.limit}%` : 'Charge to 100% once';
+    const g = L.gpu, G = { on: ['On', 'Ready for games. Switching it off saves battery when you’re not playing.'], off: ['Off', 'Saving battery. Switch it on before you play.'], direct: ['Always on', 'The screen is wired straight to it, so it can’t be switched off without a restart.'], none: ['Not available', 'This laptop doesn’t offer a switch for it.'] }[g.state];
+    $('#l-gpu').textContent = g.busy || G[0]; $('#l-gputext').textContent = g.busy ? 'This takes a few seconds.' : G[1];
+    const gb = $('#l-gpubtn'); gb.classList.toggle('hide', !['on', 'off'].includes(g.state)); gb.textContent = g.state === 'on' ? 'Switch it off' : 'Switch it on'; gb.className = (g.state === 'off' ? 'primary' : '') + (['on', 'off'].includes(g.state) ? '' : ' hide'); gb.disabled = !!g.busy || L.inGame;
+    segSet($('#keys'), L.keyboard);
+    $('#l-od-row').classList.toggle('hide', L.overdrive < 0); tog('#l-od', L.overdrive === 1);
+    $('#l-bs-row').classList.toggle('hide', L.bootSound < 0); tog('#l-bs', L.bootSound === 1);
+    if (L.lid && L.lid.problem && lid && lid.mode) $('#lidtext').textContent = L.lid.problem;
+  }
+  async function refresh() { const next = await api('/api/laptop'); if (token !== view) return; L = next; paint(); }
+
+  // drivers
+  function drivers(d) {
+    const r = d.result, host = $('#drv'), items = (r && r.items) || [], fresh = items.filter(i => i.state === 'new'), rest = items.filter(i => i.state !== 'new');
+    const row = i => `<div class="drow"><div><b>${esc(i.title)}</b><small class="muted">${i.installed ? `You have ${esc(i.installed)}. ` : ''}${i.state === 'new' ? 'Newest' : 'Listed'}: ${esc(i.version)}${i.date ? `, ${esc(i.date.replace(/\//g, '-'))}` : ''}</small></div>
+      <span class="${i.state === 'ok' ? 'oktext' : 'muted'} small">${{ ok: 'Up to date', new: '', unknown: 'Can’t tell' }[i.state]}</span>${i.url && i.state !== 'ok' ? `<a class="btn ${i.state === 'new' && i.kind !== 'bios' ? 'primary' : ''}" href="${esc(i.url)}" target="_blank" rel="noreferrer">Download</a>` : ''}</div>`;
+    host.innerHTML = `<div class="row-actions"><button id="drv-go" ${d.busy ? 'disabled' : ''}>${d.busy ? 'Asking ASUS…' : r ? 'Check again' : 'Check for updates'}</button><span class="muted small">${esc(d.model || '')}${d.bios ? `, BIOS ${esc(d.bios)}` : ''}${r && !r.error ? `, checked ${when(r.checked)}` : ''}</span></div>
+      ${r && r.error ? `<p class="notice">${esc(r.error)}</p>` : ''}
+      ${!r ? '<p class="muted">Compares what’s installed with ASUS’s downloads for your exact model.</p>' : fresh.length ? fresh.map(row).join('') : items.length ? '<p class="oktext"><b>Nothing newer from ASUS.</b></p>' : ''}
+      ${fresh.some(i => i.kind === 'bios') ? '<p class="muted small" style="margin-top:8px">BIOS: only update it if something’s wrong or ASUS recommends it. Stay plugged in and don’t switch off while it runs.</p>' : ''}
+      ${rest.length ? `<details style="margin-top:10px"><summary>Everything else (${rest.length})</summary>${rest.map(row).join('')}</details>` : ''}`;
+    $('#drv-go').onclick = async () => { drivers({ ...d, busy: true }); let x; try { x = await send('/api/laptop/drivers'); } catch (e) { x = { result: { ...(r || { items: [] }), error: e.message } }; } if (token === view) drivers({ ...d, busy: false, result: x.result }); };
+  }
+  async function checkup() {
+    const list = await api('/api/laptop/checkup'); if (token !== view) return;
+    const line = i => `<div class="crow ${i.state}"><i class="led ${{ look: 'warn', choice: 'act', ok: 'on' }[i.state]}"></i><div><b>${esc(i.title)}</b>${i.detail ? `<p>${esc(i.detail)}</p>` : ''}${i.link ? `<button data-l="${esc(i.link)}">${esc(i.linkText)}</button>` : ''}</div></div>`;
+    const ok = list.filter(i => i.state === 'ok'), other = list.filter(i => i.state !== 'ok');
+    $('#chk').innerHTML = (other.length ? other.map(line).join('') : '<p class="oktext"><b>Nothing to change.</b></p>') + (ok.length ? `<details style="margin-top:10px"><summary>Fine already (${ok.length})</summary>${ok.map(line).join('')}</details>` : '');
+    $('#chk').querySelectorAll('button[data-l]').forEach(b => b.onclick = () => act('open', { page: b.dataset.l }));
+  }
+
+  paint();
+  const quiet = p => p.catch(() => {});
+  quiet(lidBuild()); quiet(checkup()); quiet(api('/api/laptop/drivers').then(d => { if (token === view) drivers(d); }));
+  quiet(api('/api/laptop/health').then(({ health: h }) => { if (token === view && h) $('#l-health').textContent = `Holds ${Math.min(100, Math.round(h.fullMwh / h.designMwh * 100))}% of what it did when new${h.cycles > 0 ? `, after ${h.cycles} charges` : ''}.`; }));
+  timer = every(async () => {
+    try { setTop(await api('/api/live?window=30&lite=1')); await refresh(); } catch { lost(); return; }
+    if (lid && ['clock', 'temps'].includes(lid.mode) && lidBuild.preview) quiet(lidBuild.preview());
+  }, 3000);
+}
+
+// prove it
+async function provePanel(host, token) {
+  const [{ test: t }, prof] = await Promise.all([api('/api/prove'), api('/api/profiles')]);
+  if (token !== view) return;
+  const again = () => provePanel(host, token);
+  if (!t) {
+    const played = prof.games.map(g => g.label).filter(g => g !== 'Valorant');
+    host.innerHTML = `<h2>Prove it</h2><p class="lead">Does Sonos really help? Play one game six times, three with Sonos and three without, and get a straight answer. Rounds need 8 minutes or more, plugged in.</p>
+      <div class="row-actions"><label class="sr" for="pv-g">Game to test</label><select id="pv-g"><option value="">Pick a game</option>${played.map(g => `<option value="${esc(g)}">${esc(nice(g))}</option>`).join('')}</select><button class="primary" id="pv-go">Start the test</button><span class="muted" id="pv-said" role="status"></span></div>`;
+    $('#pv-go', host).onclick = async () => { const r = await send('/api/prove/start', { game: $('#pv-g', host).value }); if (r.ok) again(); else $('#pv-said', host).textContent = r.message; };
+    return;
+  }
+  const done = t.verdict !== 'running', n = v => v > 0 ? Math.round(v) : '–';
+  host.innerHTML = `<h2>Prove it: ${esc(nice(t.game))}</h2><div class="pips">${t.order.map((on, i) => { const r = t.rounds[i]; return `<div class="pip ${r ? 'done' : i === t.rounds.length ? 'next' : ''}"><b>${r ? Math.round(r.low) : i + 1}</b><span>${r || i === t.rounds.length ? (on ? 'With' : 'Without') : 'Later'}</span></div>`; }).join('')}</div>
+    <p class="big ${t.verdict === 'better' ? 'oktext' : t.verdict === 'worse' ? 'warntext' : ''}">${esc(t.headline)}</p>
+    <p class="muted">${done ? esc(t.detail) : `Next time you play, it’s ${t.nextOn ? 'with' : 'without'} Sonos. Just play as normal, ideally the same map or mode each time.`}</p>
+    ${t.note ? `<p class="notice" style="margin-top:10px">${esc(t.note)}</p>` : ''}
+    ${done ? `<div class="rrow"><span>1% low</span><b>${n(t.onLow)}</b><span>${n(t.offLow)} without</span></div><div class="rrow"><span>Average fps</span><b>${n(t.onAvg)}</b><span>${n(t.offAvg)} without</span></div>` : ''}
+    <div class="row-actions" style="margin-top:14px"><button id="pv-stop">${done ? 'Test another game' : 'Stop the test'}</button>${t.rounds.length ? '<span class="muted small">Numbers in the circles are each round’s 1% low.</span>' : ''}</div>`;
+  $('#pv-stop', host).onclick = async () => { if (!done && !await ask({ title: 'Stop the test?', body: 'The rounds played so far are thrown away.', ok: 'Stop it' })) return; await send('/api/prove/stop'); again(); };
+}
+
 // settings
 const prefs = {
   get: k => { try { return localStorage.getItem('pilot-' + k); } catch { return null; } },
@@ -1155,7 +1409,7 @@ async function settingsView(token) {
       <label class="switch-row"><input type="checkbox" id="set-hc"> High contrast</label>
       <p class="muted small" style="margin:0 0 14px 52px">Black or white backgrounds, stronger text and outlines around everything.</p>
       <label class="switch-row"><input type="checkbox" id="set-kbd"> Keyboard help</label>
-      <p class="muted small" style="margin:0 0 0 52px">A thicker outline on the selected control, sessions you can open with Enter, and Alt+1 to Alt+7 to jump between pages.</p></div></details>
+      <p class="muted small" style="margin:0 0 0 52px">A thicker outline on the selected control, sessions you can open with Enter, and Alt+1 to Alt+8 to jump between pages.</p></div></details>
     <div class="panel"><h2>Close G14 Pilot</h2><p class="lead">Stops watching and tuning until you start it again. The laptop’s own fans and limits go back.</p><button class="danger" id="quit">Quit G14 Pilot</button></div></div>`;
   const paint = () => $('#set-theme').querySelectorAll('button').forEach(b => { const on = b.dataset.t === (prefs.get('theme') || 'auto'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   paint();
@@ -1190,12 +1444,13 @@ const PAGES = [
   ['#/', 'Home', ICON('<path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 15l4-5"/>'), homeView],
   ['#/sessions', 'Report cards', ICON('<path d="M5 20V12M12 20V5M19 20V9"/>'), sessionsView],
   ['#/fans', 'Fans', ICON('<circle cx="12" cy="12" r="2"/><path d="M12 10c-3-6 5-8 5-4 0 2-3 3-5 4zM14 12c6-3 8 5 4 5-2 0-3-3-4-5zM12 14c3 6-5 8-5 4 0-2 3-3 5-4zM10 12c-6 3-8-5-4-5 2 0 3 3 4 5z"/>'), fansView],
+  ['#/laptop', 'My laptop', ICON('<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20"/>'), laptopView],
   ['#/profiles', 'Game profiles', ICON('<path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h8M16 18h4"/><circle cx="16" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="18" r="2"/>'), profilesView],
   ['#/sonos', 'Sonos', ICON('<path d="M3 12h3l3-7 5 14 3-7h4"/>'), sonosView],
   ['#/detail', 'Live details', ICON('<path d="M4 4v16h16"/><path d="M8 14l4-4 3 3 5-6"/>'), liveView],
   ['#/settings', 'Settings', ICON('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>'), settingsView],
 ];
-const SIMPLE = 3;    // pages above the "More" label
+const SIMPLE = 4;    // pages above the "More" label
 $('#nav').innerHTML = PAGES.map(([h, name, icon], i) => (i === SIMPLE ? '<div class="group">More</div>' : '') + `<a href="${h}" title="${name}">${icon}<span>${name}</span></a>`).join('');
 
 const setTitle = (title, sub = '', warn = false) => { $('#title').textContent = title; $('#sub').textContent = sub; $('#sub').title = sub; $('#sub').className = 'sub' + (warn ? ' warn' : ''); };

@@ -57,6 +57,8 @@ public sealed class SessionRecord
     public int? GpuTemp { get; set; }
     public int? CpuClock { get; set; }
     public bool OnBattery { get; set; }
+    /// <summary>Background apps that used a noticeable share of the CPU.</summary>
+    public List<Hog>? Hogs { get; set; }
     [System.Text.Json.Serialization.JsonIgnore] public bool Tuned => ClockCapMhz > 0 || GpuCapMhz > 0 || PowerW > 0;
 }
 

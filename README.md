@@ -25,6 +25,8 @@ G14 Pilot watches your laptop while you play, tells you in plain words why perfo
 - **Per-game tuning.** Learns the right CPU power for each game, one small step per session.
 - **Report cards.** Shows how each game ran against your usual, and whether the tuning is helping.
 - **Heat-soak and dust warnings.** Tells you when a break or a clean would help.
+- **My laptop.** Screens, lid display, battery limit, graphics chip, keyboard light, and a driver and BIOS check.
+- **Prove it.** Six rounds of one game, with and without the tuning, and a straight answer on whether it helps.
 - **Back to stock.** One button, or Ctrl+Alt+End, and the laptop is exactly as it came.
 
 ## Install
@@ -79,6 +81,9 @@ If anything feels wrong, press **Back to stock** in the bottom left.
 <td><img src="docs/screenshots/profiles.webp" alt="Game profiles page"><br><sub><b>Game profiles.</b> One game at a time, and what's been learned.</sub></td>
 <td><img src="docs/screenshots/sonos.webp" alt="Sonos page"><br><sub><b>Sonos.</b> Power tuning, steady clock, GPU easing.</sub></td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/screenshots/laptop.webp" alt="My laptop page with screens, lid display preview, battery and graphics"><br><sub><b>My laptop.</b> Screens, lid, battery, graphics, drivers and a check-up. Back to stock leaves these as you set them.</sub></td>
+</tr>
 </table>
 
 **Settings** has light and dark mode, battery mode, updates, the Vanguard check and diagnostics. High contrast and keyboard help are in there under **Accessibility**.
@@ -93,7 +98,7 @@ If anything feels wrong, press **Back to stock** in the bottom left.
 - **Fans have a floor.** Every curve has a minimum speed for each temperature, and a watchdog hands the fans back to the laptop if it gets too hot.
 - **It steps aside for Valorant.** While Valorant or the Riot Client is open, it lets go of the Ryzen driver.
 - **It leaves your apps alone.** Spotify, Discord, Bluetooth, antivirus and anti-cheat are never touched, and nothing is ever closed.
-- **Nothing is uploaded.** The only thing it contacts is GitHub, to look for updates.
+- **Nothing is uploaded.** It contacts GitHub to look for updates, and ASUS when you press **Check for updates** under Drivers (that sends your laptop's model name).
 
 ## If something isn't right
 
@@ -101,6 +106,8 @@ If anything feels wrong, press **Back to stock** in the bottom left.
 |---|---|
 | Valorant says "Your game requires a system restart" | **Settings → Check Vanguard now**. Usually Vanguard's driver isn't running: do a full restart, then reinstall Vanguard if that doesn't help. |
 | Fans are quieter than with G-Helper | On **Fans**, tick **Switch the laptop to Turbo while fan control is on**. |
+| Something on My laptop changes back | G-Helper sets the same things. Use one or the other. |
+| A monitor's brightness slider is missing | Turn on **DDC/CI** in the monitor's own menu. Some monitors and docks don't support it. |
 | Fans keep changing by themselves | G-Helper is probably fighting it. Untick **Apply Fan Curve** there. |
 | No fps shown in a game | Check **Frame rate** is on. If the Sonos page says it's unavailable, run the installer again. |
 | Power tuning says "Unavailable" | Install PawnIO (see [First week](#first-week)), then restart G14 Pilot. |
@@ -112,6 +119,7 @@ If anything feels wrong, press **Back to stock** in the bottom left.
 Everything is tested against a simulated laptop on every build. These parts still need confirming on a real one:
 
 - GPU easing, and whether the graphics driver accepts the clock cap
+- Everything on My laptop: it follows G-Helper's methods, but hasn't run on a real G14 from this app yet
 - Battery mode, crash detection from the Windows log, and the Ctrl+Alt+End shortcut
 
 ---
@@ -131,6 +139,7 @@ One C# (.NET 8) program: a background service, a dashboard served only to your o
 | `Fans/` | ASUS ATKACPI fan curves, safety floor, watchdog |
 | `Fps/` | Frame times from Intel PresentMon (not injected into the game) |
 | `Optimiser/` | Background-app priorities, fully reversible |
+| `Laptop/` | Screens, lid display, battery limit, graphics chip, driver check, check-up |
 | `Web/`, `Tray/` | Dashboard and tray icon |
 
 The hardware code is ported from [G-Helper](https://github.com/seerge/g-helper); notes on it are in [docs/ghelper-notes.md](docs/ghelper-notes.md).

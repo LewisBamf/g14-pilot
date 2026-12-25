@@ -29,6 +29,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "--sim-fps failed" }
           dotnet run --project G14Pilot.csproj -c Release --no-build -- --sim-new --data-dir $env:RUNNER_TEMP\new
           if ($LASTEXITCODE -ne 0) { throw "--sim-new failed" }
+          dotnet run --project G14Pilot.csproj -c Release --no-build -- --sim-laptop --data-dir $env:RUNNER_TEMP\lap
+          if ($LASTEXITCODE -ne 0) { throw "--sim-laptop failed" }
       - name: Build installer
         shell: pwsh
         run: ./build.ps1

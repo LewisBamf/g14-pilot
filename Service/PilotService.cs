@@ -92,12 +92,18 @@ public sealed class PilotService
                         Crash?.SessionStarted(_session.Game, now);
                         _report = null; _sessionOnBattery = _onBattery;
                         bool allowed = _control.ResolveProfile(_session.Game).AllowKernel;
-                        if (!_onBattery) _control.BeginSession(_session.Game, Record);     // unplugged: the laptop's own battery limits apply, nothing to tune
-                        try { Clock?.Begin(_session.Game, allowed, _guardNow, now); } catch { }
-                        try { Gpu?.Begin(_session.Game, allowed && !_onBattery, _guardNow, now); } catch { }
-                        try { Fps?.Begin(Sonos is null ? new[] { _session.Game } : Sonos.ProcessNamesFor(_session.Game, _detector.Known()).ToList(), _guardNow); } catch { }
-                        Sonos?.Begin(_session.Game, Sonos.ProcessNamesFor(_session.Game, _detector.Known()),
-                            allowed, _control.Profiles, Record);
+                        var names = Sonos is null ? new[] { _session.Game } : Sonos.ProcessNamesFor(_session.Game, _detector.Known()).ToArray();
+                        try { Hogs.Begin(names, _guardNow is null); } catch { }
+                        _round = _onBattery || IsStock ? null : Prove?.Next(_session.Game);
+                        bool sitOut = _round == false;       // a "without Sonos" round: watch and measure, change nothing
+                        if (Fans is not null) Fans.SitOut = sitOut;
+                        if (_round is { } on) Thoughts.Add("info", on ? "Prove it: this round is with Sonos." : "Prove it: this round is without Sonos, so I'm only measuring.", now);
+                        if (!_onBattery && !sitOut) _control.BeginSession(_session.Game, Record);     // unplugged: the laptop's own battery limits apply, nothing to tune
+                        try { Clock?.Begin(_session.Game, allowed, sitOut ? "this round is without Sonos" : _guardNow, now); } catch { }
+                        try { Gpu?.Begin(_session.Game, allowed && !_onBattery && !sitOut, _guardNow, now); } catch { }
+                        try { Fps?.Begin(names, _guardNow); } catch { }
+                        if (!sitOut) Sonos?.Begin(_session.Game, names, allowed, _control.Profiles, Record);
+                        if (_round is not null) { _control.SkipLearning(); Clock?.SkipLearning(); Gpu?.SkipLearning(); }
                     }
                 }
                 else if (_session is not null && (now - _lastSeen).TotalSeconds > 15)
@@ -123,7 +129,8 @@ public sealed class PilotService
                 {
                     int limit = _control.OnReading(reading, Record);
                     cur.Observe(reading with { CpuLimitW = limit });
-                    Sonos?.Tick(Record);
+                    if (_round != false) Sonos?.Tick(Record);
+                    try { if (_guardNow is not null) Hogs.Stop(); else Hogs.Tick(reading.Time); } catch { }
                     try
                     {
                         Fans?.Tick(reading.Time, true, reading.CpuTempC, reading.GpuTempC, reading.CpuFanRpm, reading.GpuFanRpm);
@@ -144,6 +151,8 @@ public sealed class PilotService
         try { Clock?.Release(); } catch { }  // and no clock cap is left behind
         try { Gpu?.Release(); } catch { }
         try { Fps?.Dispose(); } catch { }
+        try { Lid?.Dispose(); } catch { }
+        try { Laptop?.Dispose(); } catch { }
         _control.Dispose();   // restores the normal CPU limits if anything is still changed
     }
 
@@ -168,8 +177,12 @@ public sealed class PilotService
             if (cap > 0) r.ClockCapMhz = cap;
             if (gpuCap > 0) r.GpuCapMhz = gpuCap;
             if (powerW > 0) r.PowerW = powerW;
-            r.FanMode = Fans?.Config.Mode;
+            r.FanMode = _round == false ? "off" : Fans?.Config.Mode;
+            if (Hogs.End(Environment.ProcessorCount) is { Count: > 0 } hogs) r.Hogs = hogs;
         });
+        if (Fans is not null) Fans.SitOut = false;
+        if (_round is { } wasOn && Prove?.Finish(wasOn, rec) is { Length: > 0 } said) Thoughts.Add("info", said);
+        _round = null;
         if (rec is not null) { _report = ReportCard.Build(rec, Insights!.History); _reportAt = DateTime.Now; }
         Thoughts.Add("info", $"{Pretty(_session.Game)} closed. Everything put back to normal.");
         _session.Dispose();
@@ -177,6 +190,32 @@ public sealed class PilotService
     }
 
     public ControlService Control => _control;
+
+    /// <summary>With-and-without test. Optional; set after construction.</summary>
+    public ProveTest? Prove { get; set; }
+    public HogWatch Hogs { get; } = new();
+    bool? _round;       // this session is a Prove it round: with Sonos (true) or without (false)
+
+    /// <summary>Why Prove it can't start for a game, or null.</summary>
+    public string? ProveBlocked(string game)
+    {
+        lock (_gate)
+        {
+            if (_session is not null) return "Close the game first, so the first round starts clean.";
+            if (IsStock) return "Sonos is off. Turn it on first.";
+            if (Fps is null || Fps.Snapshot() is { State: "off" or "unavailable" }) return "Frame rate capture is off, and that’s what this test compares. Turn it on from Home.";
+            if (game.Equals("Valorant", StringComparison.OrdinalIgnoreCase)) return "Valorant can’t be tested, because G14 Pilot keeps its hands off while it runs.";
+            bool any = Fans?.Config.Mode is { } m && m != "off" || Clock is { Enabled: true } || Gpu is { Enabled: true } || _control.Status().Config.Mode == ControlMode.Live || Sonos is { Config.Enabled: true };
+            return any ? null : "Nothing is switched on for Sonos to prove. Turn on fans or tuning first.";
+        }
+    }
+
+    // the laptop itself
+
+    public G14Pilot.Laptop.LaptopManager? Laptop { get; set; }
+    public G14Pilot.Laptop.LidManager? Lid { get; set; }
+    public G14Pilot.Laptop.DriverCheck? Drivers { get; set; }
+    public void HoldGpu(bool hold) { if (!hold) { try { Gpu?.Release(); } catch { } } lock (_sensorGate) _sensors.HoldGpu(hold); }
 
     // battery mode
 
@@ -190,6 +229,7 @@ public sealed class PilotService
     void TickBattery()
     {
         var (unplugged, pct) = PowerSource.Read();
+        try { Laptop?.Tick(unplugged, pct); Lid?.SetBattery(unplugged); } catch { }
         lock (_gate)
         {
             _batteryPct = pct;

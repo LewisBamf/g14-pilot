@@ -4,8 +4,10 @@ namespace G14Pilot.Sensors;
 public sealed class LiveSensors : ISensorSource
 {
     readonly AsusAcpiReader _acpi = new();
-    readonly NvmlReader _nvml = new();
+    NvmlReader _nvml = new();
     readonly PdhCpu _cpu = new();
+
+    public void HoldGpu(bool hold) { _nvml.Dispose(); if (hold) _nvml = new NvmlReader(); }
 
     public Reading Read()
     {

@@ -38,6 +38,9 @@ public interface ISensorSource : IDisposable
 {
     Reading Read();
 
+    /// <summary>Lets go of the graphics chip, or picks it up again, around switching it off and on.</summary>
+    void HoldGpu(bool hold) { }
+
     /// <summary>Human-readable status of each sensor (what works, what doesn't).</summary>
     string Describe();
 

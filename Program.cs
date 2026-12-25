@@ -78,6 +78,7 @@ static class Program
         if (args.Contains("--sim-guard")) return Control.GuardSelfCheck.Run();
         if (args.Contains("--sim-fps")) return Fps.FpsSelfCheck.Run();
         if (args.Contains("--sim-new")) return Service.FeatureSelfCheck.Run();
+        if (args.Contains("--sim-laptop")) return Laptop.LaptopSelfCheck.Run();
         if (args.Contains("--vanguard")) { var v = Control.VanguardCheck.Run(); Console.WriteLine(v.Verdict); foreach (var a in v.Advice) Console.WriteLine(" - " + a); Console.WriteLine($"vgk: {v.Vgk}, vgc: {v.Vgc}, PawnIO: {v.PawnIo}, Riot Client open: {v.RiotClientOpen}, Valorant running: {v.ValorantRunning}"); return 0; }
 
         if (args.Contains("--probe"))
@@ -175,6 +176,15 @@ static class Program
         service.Sonos = new Optimiser.OptimiserService(DataDir, OperatingSystem.IsWindows() && !fake ? new Optimiser.WindowsSettings() : new Optimiser.MemorySettings());
         if (forcedGame is not null) service.StartManual(forcedGame);
         service.OnGameAdded = (proc, label) => PilotConfigFile.AddGame(DataDir, proc, label);
+
+        service.Prove = new Service.ProveTest(DataDir);
+        var (product, model, bios) = Laptop.LaptopManager.Identify();
+        Laptop.IDisplays screens = fake ? new Laptop.SimulatedDisplays() : new Laptop.WindowsDisplays();
+        service.Laptop = new Laptop.LaptopManager(fake ? new Laptop.SimulatedAsusDevice() : new Laptop.AsusDevice(), screens, fake ? new Laptop.SimulatedKeyboardLight() : new Laptop.AsusKeyboardLight(),
+            DataDir, () => service.ActiveId is not null, (k, t) => thoughts.Add(k, t)) { Model = product, Simulated = fake, HoldGpu = service.HoldGpu, GpuWaitMs = fake ? 1500 : 5000 };
+        if (Laptop.LidLayout.For(product + " " + model) is { } layout)
+            service.Lid = new Laptop.LidManager(fake ? new Laptop.SimulatedLid() : new Laptop.AsusLid(layout), layout, DataDir, () => { var (c, g, _, _) = fans.LastSeen(); return (c, g); });
+        service.Drivers = new Laptop.DriverCheck(fake ? new Laptop.SimulatedDrivers() : new Laptop.WindowsDrivers(), DataDir, model, bios, fake ? Laptop.SimulatedDrivers.Site : null);
 
         using var updates = new Service.Updater(DataDir, () => service.ActiveId is not null, (k, t) => thoughts.Add(k, t));
         service.Updates = updates;

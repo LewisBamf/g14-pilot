@@ -65,6 +65,8 @@ public sealed class FanManager : IDisposable
 
     /// <summary>Battery mode is active: Auto prefers Silent while no game runs.</summary>
     public bool OnBattery { get; set; }
+    /// <summary>A "without Sonos" round of Prove it: the laptop's own curve, whatever mode is picked.</summary>
+    public bool SitOut { get; set; }
     public FanConfig Config { get { lock (_lock) return _cfg; } }
     public bool Available => _hw.Available;
 
@@ -183,6 +185,7 @@ public sealed class FanManager : IDisposable
 
     (string Name, string Why) Desired(DateTime now, bool game)
     {
+        if (SitOut && _cfg.Mode != "off") return ("firmware", "Prove it: this round is without Sonos.");
         switch (_cfg.Mode)
         {
             case "silent": return ("silent", "You picked Silent.");

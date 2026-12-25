@@ -280,11 +280,29 @@ public sealed class DashboardServer : IDisposable
                     try
                     {
                         var live = JsonSerializer.Serialize(_service.Snapshot(300), Json);
-                        var file = Diagnosis.Bundle.Create(Program.DataDir, live);
+                        var file = Diagnosis.Bundle.Create(Program.DataDir, live, _service.Laptop?.Describe() + "Lid: " + (_service.Lid is not { } lid ? "not a supported model" : lid.Found() ? "found" : lid.Problem));
                         if (OperatingSystem.IsWindows()) { try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""); } catch { } }
                         SendJson(ctx, new { ok = true, file });
                     }
                     catch (Exception ex) { SendJson(ctx, new { ok = false, error = ex.Message }); }
+                    return;
+                }
+
+                case ("GET", "laptop") or ("POST", "laptop") when _service.Laptop is { } lap:
+                    LaptopApi(ctx, method, seg.Length > 2 ? seg[2] : "", lap);
+                    return;
+
+                case ("GET", "prove"):
+                    SendJson(ctx, new { test = _service.Prove?.Status() });
+                    return;
+
+                case ("POST", "prove") when seg.Length == 3 && _service.Prove is { } prove:
+                {
+                    if (seg[2] == "stop") { prove.Stop(); SendJson(ctx, new { ok = true }); return; }
+                    string game = Text(req, "game");
+                    string? no = game.Length is 0 or > 80 ? "Pick a game first." : _service.ProveBlocked(game);
+                    if (no is null) prove.Start(game, DateTime.Now);
+                    SendJson(ctx, new { ok = no is null, message = no ?? "", test = prove.Status() });
                     return;
                 }
 
@@ -445,6 +463,95 @@ public sealed class DashboardServer : IDisposable
         {
             try { Send(ctx, 500, "text/plain", ex.Message); } catch { }
         }
+    }
+
+    // the My laptop page
+
+    void LaptopApi(HttpListenerContext ctx, string method, string what, Laptop.LaptopManager lap)
+    {
+        var req = ctx.Request;
+        void Said((bool Ok, string Message) r) => SendJson(ctx, new { ok = r.Ok, message = r.Message });
+        void Done(bool ok, string otherwise = "The laptop didn’t accept that.") => Said((ok, ok ? "" : otherwise));
+
+        if (method == "GET")
+        {
+            switch (what)
+            {
+                case "":
+                {
+                    var (unplugged, percent) = PowerSource.Read(); if (lap.Simulated && percent < 0) percent = 64;
+                    var p = lap.Pending; var c = lap.Config; var lid = _service.Lid;
+                    SendJson(ctx, new
+                    {
+                        model = lap.Model, available = lap.Available, inGame = _service.ActiveId is not null, ghelper = ProcessList.IsRunning("GHelper"),
+                        displays = lap.Displays(req.QueryString["fresh"] == "1").Select(d => new { d.Id, d.Name, d.BuiltIn, d.Main, d.Width, d.Height, d.Hz, d.Rates, d.MaxHz, d.Brightness }),
+                        pending = p is null ? null : new { p.Name, p.Hz, p.Before, left = Math.Max(0, (int)Math.Ceiling((p.Until - DateTime.Now).TotalSeconds)) },
+                        autoRate = c.AutoRate,
+                        battery = new { percent, unplugged, limit = c.ChargeLimit, fullOnce = c.FullOnce },
+                        gpu = new { state = lap.GpuState(), busy = lap.GpuBusy },
+                        overdrive = lap.Overdrive(), bootSound = lap.BootSound(), keyboard = c.Keyboard,
+                        lid = lid is null ? null : new { config = lid.Config, problem = lid.Problem, hasPicture = lid.HasPicture },
+                    });
+                    return;
+                }
+                case "health": SendJson(ctx, new { health = lap.Health() }); return;
+                case "lid" when _service.Lid is { } lid:
+                    SendJson(ctx, new { rows = lid.Layout.Rows, columns = lid.Layout.Columns, lights = lid.Layout.Lights.Select(l => new[] { l.X, l.Y }) });
+                    return;
+                case "drivers":
+                    SendJson(ctx, new { model = _service.Drivers?.Model, bios = _service.Drivers?.Bios, busy = _service.Drivers?.Busy ?? false, result = _service.Drivers?.Last });
+                    return;
+                case "checkup":
+                {
+                    var screens = lap.Displays();
+                    var facts = lap.Simulated ? Laptop.Checkup.Fake(screens) : Laptop.Checkup.Gather(screens, () => _service.Sonos is { } s ? !s.GameBarCaptureOff() : null);
+                    SendJson(ctx, Laptop.Checkup.Judge(facts, DateTime.Now));
+                    return;
+                }
+            }
+            Send(ctx, 404, "text/plain", "Not found"); return;
+        }
+
+        string body = Body(req);
+        JsonElement J; try { using var doc = JsonDocument.Parse(body.Length == 0 ? "{}" : body); J = doc.RootElement.Clone(); } catch { Said((false, "Couldn’t read that.")); return; }
+        string S(string n) => J.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+        int N(string n) => J.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt32(out var i) ? i : -1;
+        bool On() => J.TryGetProperty("on", out var v) && v.ValueKind == JsonValueKind.True;
+        T? As<T>() where T : class { try { return JsonSerializer.Deserialize<T>(body, Control.ControlConfig.Json); } catch { return null; } }
+
+        switch (what)
+        {
+            case "rate": Said(lap.SetRate(S("id"), N("hz"))); return;
+            case "keep": lap.Keep(); Done(true); return;
+            case "undo": lap.Undo(); Done(true); return;
+            case "autorate": lap.SetAutoRate(On()); Done(true); return;
+            case "brightness": Done(N("percent") >= 0 && lap.SetBrightness(S("id"), N("percent")), "That screen didn’t accept it. Some monitors need DDC/CI switching on in their own menu."); return;
+            case "charge": Said(lap.SetChargeLimit(N("percent"))); return;
+            case "full": Said(lap.ChargeFullOnce(On())); return;
+            case "gpu": Said(lap.SetGpu(On())); return;
+            case "keyboard": Done(lap.SetKeyboard(N("level")), "The keyboard light didn’t answer."); return;
+            case "toggle": Done(lap.Toggle(S("what"), On())); return;
+            case "lid" when _service.Lid is { } lid && As<Laptop.LidConfig>() is { } cfg:
+            {
+                bool found = lid.Found();
+                if (found) lid.Save(cfg);
+                Said((found, found ? "" : lid.Problem ?? "")); return;
+            }
+            case "preview" when _service.Lid is { } lid && As<Laptop.LidConfig>() is { } cfg:
+            {
+                var (frames, delay, fits) = lid.Preview(cfg);
+                SendJson(ctx, new { frames, delay, fits }); return;
+            }
+            case "picture" when _service.Lid is { } lid: Done(lid.SetPicture(As<Laptop.LidPicture>()), "That picture couldn’t be used."); return;
+            case "drivers":
+                if (_service.Drivers is { } dr) dr.Run().Wait(TimeSpan.FromSeconds(90));
+                SendJson(ctx, new { result = _service.Drivers?.Last }); return;
+            case "open":
+                if (!Laptop.Checkup.Links.TryGetValue(S("page"), out var link)) { Said((false, "Unknown page.")); return; }
+                if (OperatingSystem.IsWindows()) { try { System.Diagnostics.Process.Start("explorer.exe", link); } catch { Said((false, "Windows couldn’t open that page.")); return; } }
+                Done(true); return;
+        }
+        Send(ctx, 404, "text/plain", "Not found");
     }
 
     // reading requests

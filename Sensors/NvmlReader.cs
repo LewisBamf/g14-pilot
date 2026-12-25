@@ -7,8 +7,8 @@ namespace G14Pilot.Sensors;
 internal sealed class NvmlReader : IDisposable
 {
     IntPtr _dev;
-    public bool Available { get; }
-    public string Status { get; } = "not initialised";
+    public bool Available { get; private set; }
+    public string Status { get; private set; } = "not initialised";
 
     public NvmlReader()
     {
@@ -39,6 +39,7 @@ internal sealed class NvmlReader : IDisposable
     public void Dispose()
     {
         if (Available) { try { Native.nvmlShutdown(); } catch { } }
+        Available = false; Status = "the graphics chip is switched off";
     }
 
     static class Native

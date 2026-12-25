@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.9.11
+
+- **My laptop**, a new page for the parts of G-Helper that were missing here:
+  - **Screens.** Refresh rate and brightness for the laptop screen and external monitors. A new refresh rate undoes itself after 15 seconds unless you keep it. Can drop the laptop screen to 60 Hz on battery.
+  - **Lid display**, with a preview of the real dots: clock, temperatures, your own text (still or scrolling), pictures and gifs, or the lid's own animations.
+  - **Battery.** Charge limit, one-off charge to 100%, and how much it holds compared with new.
+  - **NVIDIA graphics** off and on, to save battery. Refuses while a game runs or when a monitor is plugged into it.
+  - **Keyboard light, faster screen response and startup sound.**
+  - **Drivers and BIOS.** Compares what's installed with ASUS's downloads for your exact model and links to them. It never installs anything itself.
+  - **Check-up.** Looks for settings that hold games back, such as a screen running below its best.
+- **Prove it**, on Report cards: play one game six times, three with Sonos and three without, and get a straight answer, including "no difference".
+- **Report cards name background apps** that used a noticeable share of the CPU.
+- Nothing on the new page changes until you pick it, and refresh rate and graphics changes wait until no game is running.
+
 ## v0.9.10
 
 - **Fixed:** the Fans page said it couldn't read the curve back, even though the laptop had accepted it. Some G14 firmware appears to report only its factory curve, so that check never could pass.

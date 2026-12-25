@@ -11,7 +11,7 @@ namespace G14Pilot.Diagnosis;
 /// </summary>
 public static class Bundle
 {
-    public static string Create(string dataDir, string liveJson)
+    public static string Create(string dataDir, string liveJson, string? laptop = null)
     {
         string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         if (string.IsNullOrEmpty(desk) || !Directory.Exists(desk)) desk = dataDir;
@@ -43,6 +43,7 @@ public static class Bundle
         catch { }
 
         Text("live.json", liveJson);
+        if (laptop is not null) Text("laptop.txt", laptop);
         try
         {
             var v = Control.VanguardCheck.Run();

@@ -2,7 +2,7 @@ namespace G14Pilot.Service;
 
 public sealed record ReportRow(string Label, string Value, string Change, string Trend);     // trend: better / worse / same / none
 public sealed record ReportDto(string Game, DateTime Date, double Minutes, string Verdict, string Headline, string Detail,
-    List<ReportRow> Rows, List<string> Did, string? SonosEffect);
+    List<ReportRow> Rows, List<string> Did, string? SonosEffect, string? Background = null);
 
 /// <summary>Turns a finished session into a short, honest summary: how it ran, what Sonos did, and how that compares with your usual.</summary>
 public static class ReportCard
@@ -57,7 +57,8 @@ public static class ReportCard
         if (s.GpuCapMhz > 0) did.Add($"GPU held at {s.GpuCapMhz} MHz");
         if (s.FanMode is { Length: > 0 } f && f != "off") did.Add($"{char.ToUpper(f[0])}{f[1..]} fans");
 
-        return new ReportDto(s.Game, s.Date, s.Minutes, verdict, headline, detail, rows, did, Effect(all.Append(s).Where(x => !x.OnBattery).ToList()));
+        return new ReportDto(s.Game, s.Date, s.Minutes, verdict, headline, detail, rows, did, Effect(all.Append(s).Where(x => !x.OnBattery).ToList()),
+            s.Hogs is { Count: > 0 } g ? "In the background: " + string.Join(", ", g.Select(x => $"{x.Name} used {x.Pct:0.#}% of the CPU")) + "." : null);
     }
 
     static string Sessions(int n) => n == 1 ? "session" : $"{n} sessions";
